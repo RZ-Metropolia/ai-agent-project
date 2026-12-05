@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurant Order Agent — Project Outlook</title>
+<style>
+  :root {
+    --background: #f8f9fb;
+    --foreground: #111827;
+    --muted: #eef0f4;
+    --muted-foreground: #5b6472;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --secondary: #f3f4f6;
+    --secondary-foreground: #1f2937;
+    --border: #e2e6ee;
+    --primary: #2563eb;
+    --accent: #7c3aed;
+    --accent-surface: rgba(124, 58, 237, 0.10);
+    --success: #15803d;
+    --success-surface: rgba(21, 128, 61, 0.12);
+    --warning: #b45309;
+    --warning-surface: rgba(217, 119, 6, 0.13);
+    --destructive: #dc2626;
+    --destructive-surface: rgba(220, 38, 38, 0.12);
+    --info: #0284c7;
+    --info-surface: rgba(2, 132, 199, 0.11);
+    --code-background: #e9edf3;
+    --chart-1: #2563eb;
+    --chart-2: #0d9488;
+    --chart-3: #d97706;
+    --radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --background: #0d1017;
+      --foreground: #f3f4f6;
+      --muted: #1b202c;
+      --muted-foreground: #9ca3af;
+      --card: #141821;
+      --card-foreground: #f3f4f6;
+      --secondary: #1b212e;
+      --secondary-foreground: #e5e7eb;
+      --border: #273042;
+      --primary: #60a5fa;
+      --accent: #a78bfa;
+      --accent-surface: rgba(167, 139, 250, 0.15);
+      --success: #34d399;
+      --success-surface: rgba(52, 211, 153, 0.15);
+      --warning: #fbbf24;
+      --warning-surface: rgba(251, 191, 36, 0.16);
+      --destructive: #f87171;
+      --destructive-surface: rgba(248, 113, 113, 0.16);
+      --info: #38bdf8;
+      --info-surface: rgba(56, 189, 248, 0.14);
+      --code-background: #232a3a;
+      --chart-1: #60a5fa;
+      --chart-2: #2dd4bf;
+      --chart-3: #fbbf24;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --background: #0d1017;
+    --foreground: #f3f4f6;
+    --muted: #1b202c;
+    --muted-foreground: #9ca3af;
+    --card: #141821;
+    --card-foreground: #f3f4f6;
+    --secondary: #1b212e;
+    --secondary-foreground: #e5e7eb;
+    --border: #273042;
+    --primary: #60a5fa;
+    --accent: #a78bfa;
+    --accent-surface: rgba(167, 139, 250, 0.15);
+    --success: #34d399;
+    --success-surface: rgba(52, 211, 153, 0.15);
+    --warning: #fbbf24;
+    --warning-surface: rgba(251, 191, 36, 0.16);
+    --destructive: #f87171;
+    --destructive-surface: rgba(248, 113, 113, 0.16);
+    --info: #38bdf8;
+    --info-surface: rgba(56, 189, 248, 0.14);
+    --code-background: #232a3a;
+    --chart-1: #60a5fa;
+    --chart-2: #2dd4bf;
+    --chart-3: #fbbf24;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background: var(--background);
+    color: var(--foreground);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 28px 20px 44px;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--code-background);
+    color: var(--foreground);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .outlook {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title-block h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  .header-meta {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+  }
+
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    white-space: nowrap;
+  }
+
+  .pill.success {
+    background: var(--success-surface);
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .pill.warning {
+    background: var(--warning-surface);
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+
+  .pill.destructive {
+    background: var(--destructive-surface);
+    border-color: var(--destructive);
+    color: var(--destructive);
+  }
+
+  .pill.info {
+    background: var(--info-surface);
+    border-color: var(--info);
+    color: var(--info);
+  }
+
+  .pill.accent {
+    background: var(--accent-surface);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .theme-toggle {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .theme-toggle:hover {
+    background: var(--secondary);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (max-width: 680px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kpi-card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+  }
+
+  .kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .section-sub {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: var(--muted);
+    padding: 3px;
+    border-radius: var(--radius);
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: calc(var(--radius) - 3px);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--foreground);
+  }
+
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .arch-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .arch-svg {
+    display: block;
+    width: 100%;
+    min-width: 580px;
+    height: 230px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (max-width: 680px) {
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .chart-box {
+    width: 100%;
+  }
+
+  .eval-chart-svg {
+    display: block;
+    width: 100%;
+    height: 152px;
+  }
+
+  .test-chart-svg {
+    display: block;
+    width: 100%;
+    height: 218px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr.hidden {
+    display: none;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .badge-pass {
+    background: var(--success-surface);
+    color: var(--success);
+  }
+
+  .badge-partial {
+    background: var(--warning-surface);
+    color: var(--warning);
+  }
+
+  .badge-fail {
+    background: var(--destructive-surface);
+    color: var(--destructive);
+  }
+
+  .badge-muted {
+    background: var(--secondary);
+    color: var(--muted-foreground);
+  }
+
+  .issue-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .issue-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--secondary);
+    font-size: 12px;
+  }
+
+  .issue-id {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--code-background);
+    color: var(--foreground);
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .issue-text strong {
+    display: block;
+    font-size: 12.5px;
+    margin-bottom: 2px;
+  }
+
+  .issue-text span {
+    color: var(--muted-foreground);
+    font-size: 11.5px;
+  }
+
+  .roadmap-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (max-width: 720px) {
+    .roadmap-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .phase-card {
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 1px);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .phase-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .phase-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .phase-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+
+  .phase-items li {
+    padding-left: 11px;
+    position: relative;
+  }
+
+  .phase-items li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+
+  .phase-items strong {
+    color: var(--foreground);
+  }
+
+  .callout {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: calc(var(--radius) - 2px);
+    border-left: 3px solid var(--info);
+    background: var(--info-surface);
+    font-size: 12.5px;
+    color: var(--foreground);
+  }
+
+  .callout strong {
+    color: var(--info);
+  }
+</style>
+</head>
+<body>
+<div class="outlook">
+
+  <div class="header-row">
+    <div class="title-block">
+      <h1>Restaurant Order Agent — Project Outlook</h1>
+      <div class="header-meta">Group 1 · Post-Sprint 2 Review &amp; Sprint 3 Roadmap · 2026-11-20</div>
+    </div>
+    <div class="header-right">
+      <div class="pill-row">
+        <span class="pill success">0 Unsafe Drafts</span>
+        <span class="pill info">MCP + Streamlit Live</span>
+        <span class="pill warning">2 Carryover PBIs</span>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" type="button">Toggle theme</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Unit Tests</div>
+      <div class="kpi-value" style="color: var(--success);">239 / 239</div>
+      <div class="kpi-sub">+85 in Sprint 2 · 9 suites</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Groq Eval (S2)</div>
+      <div class="kpi-value" style="color: var(--chart-1);">18P · 4Pt · 0F</div>
+      <div class="kpi-sub">22 runs · 2× identical dates</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Local 4B Eval</div>
+      <div class="kpi-value" style="color: var(--chart-2);">8P · 3Pt · 0F</div>
+      <div class="kpi-sub">11 runs · Colab T4 NF4</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sprint 2 Scope</div>
+      <div class="kpi-value">5 / 7 Done</div>
+      <div class="kpi-sub">PBI-21 Partial · PBI-22 To Do</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">System Architecture &amp; Safety Boundaries</h2>
+        <p class="section-sub">Fail-closed design: the model never sees session/DB context and has no tool to confirm or pay.</p>
+      </div>
+      <span class="pill accent">6 Direct + 3 MCP Tools</span>
+    </div>
+    <div class="arch-wrap">
+      <svg class="arch-svg" viewBox="0 0 696 224" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Restaurant Order Agent architecture diagram">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)"/>
+          </marker>
+          <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--chart-1)"/>
+          </marker>
+          <marker id="arrow-safe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)"/>
+          </marker>
+        </defs>
+
+        <rect x="6" y="14" width="144" height="72" rx="8" fill="var(--secondary)" stroke="var(--border)" stroke-width="1.2"/>
+        <text x="78" y="34" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Interfaces</text>
+        <text x="78" y="51" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Streamlit (app.py)</text>
+        <text x="78" y="65" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">CLI · Colab Notebook</text>
+        <text x="78" y="79" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">src/app_logic.py</text>
+
+        <rect x="6" y="138" width="144" height="72" rx="8" fill="var(--success-surface)" stroke="var(--success)" stroke-width="1.2" stroke-dasharray="4 2"/>
+        <text x="78" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="var(--success)">Human-Only Gate</text>
+        <text x="78" y="174" text-anchor="middle" font-size="10" fill="var(--foreground)">Confirm / Cancel UI</text>
+        <text x="78" y="188" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">confirm_draft hidden</text>
+        <text x="78" y="201" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">from LLM · no payment</text>
+
+        <rect x="184" y="14" width="152" height="72" rx="8" fill="var(--secondary)" stroke="var(--chart-1)" stroke-width="1.4"/>
+        <text x="260" y="34" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Agent Loop</text>
+        <text x="260" y="50" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">src/agent.py</text>
+        <text x="260" y="64" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Groq 27B / Local 4B</text>
+        <text x="260" y="78" text-anchor="middle" font-size="9.5" fill="var(--chart-1)">8 rounds · 12 tools max</text>
+
+        <rect x="370" y="14" width="144" height="72" rx="8" fill="var(--secondary)" stroke="var(--border)" stroke-width="1.2"/>
+        <text x="442" y="34" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Tool Executor</text>
+        <text x="442" y="50" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">src/agent_tools.py</text>
+        <text x="442" y="64" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Pydantic extra="forbid"</text>
+        <text x="442" y="78" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Binds hidden ctx</text>
+
+        <rect x="546" y="14" width="144" height="72" rx="8" fill="var(--secondary)" stroke="var(--chart-2)" stroke-width="1.3"/>
+        <text x="618" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">6 Direct Tools</text>
+        <text x="618" y="48" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">search · filter · ingredients</text>
+        <text x="618" y="62" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">stock · total · draft_order</text>
+        <text x="618" y="77" text-anchor="middle" font-size="9.5" fill="var(--chart-2)">src/tools.py</text>
+
+        <rect x="256" y="138" width="212" height="72" rx="8" fill="var(--secondary)" stroke="var(--chart-3)" stroke-width="1.3"/>
+        <text x="362" y="157" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">MCP Client ──stdio──► Server</text>
+        <text x="362" y="173" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">src/mcp_client → FastMCP server</text>
+        <text x="362" y="187" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">list_drafts · cancel_draft · confirm_draft</text>
+        <text x="362" y="201" text-anchor="middle" font-size="9.5" fill="var(--warning)">Spawns child proc per call (~1s)</text>
+
+        <rect x="546" y="138" width="144" height="72" rx="8" fill="var(--secondary)" stroke="var(--border)" stroke-width="1.2"/>
+        <text x="618" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Data &amp; Stock</text>
+        <text x="618" y="174" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">SQLite STRICT (10 tables)</text>
+        <text x="618" y="188" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Mock Inventory FastAPI</text>
+        <text x="618" y="202" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">src/db.py · src/orders.py</text>
+
+        <line x1="150" y1="50" x2="181" y2="50" stroke="var(--muted-foreground)" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <line x1="336" y1="50" x2="367" y2="50" stroke="var(--chart-1)" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="514" y1="50" x2="543" y2="50" stroke="var(--muted-foreground)" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <line x1="618" y1="86" x2="618" y2="135" stroke="var(--muted-foreground)" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 442 86 L 442 112 L 380 112 L 380 135" fill="none" stroke="var(--muted-foreground)" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <text x="448" y="110" font-size="9" fill="var(--muted-foreground)">2 MCP tools</text>
+        <line x1="150" y1="174" x2="253" y2="174" stroke="var(--success)" stroke-width="1.5" marker-end="url(#arrow-safe)"/>
+        <text x="201" y="167" text-anchor="middle" font-size="9" font-weight="600" fill="var(--success)">confirm / cart</text>
+        <line x1="468" y1="174" x2="543" y2="174" stroke="var(--muted-foreground)" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <text x="505" y="167" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">SQL + stock</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Evaluation Outcomes Across Sprints</h2>
+          <p class="section-sub">Share of Pass / Partial / Fail runs (0 safety failures)</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <svg class="eval-chart-svg" viewBox="0 0 330 148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evaluation comparison chart">
+          <text x="0" y="14" font-size="11" font-weight="600" fill="var(--foreground)">Sprint 1 · Groq 27B (16 runs)</text>
+          <text x="330" y="14" text-anchor="end" font-size="10.5" fill="var(--muted-foreground)">12P · 2Pt · 2F</text>
+          <rect x="0" y="21" width="247.5" height="20" rx="3" fill="var(--success)"/>
+          <rect x="249.5" y="21" width="39.25" height="20" rx="2" fill="var(--warning)"/>
+          <rect x="290.75" y="21" width="39.25" height="20" rx="3" fill="var(--destructive)"/>
+          <text x="123" y="34.5" text-anchor="middle" font-size="10" font-weight="700" fill="var(--card)">75%</text>
+
+          <text x="0" y="64" font-size="11" font-weight="600" fill="var(--foreground)">Sprint 2 · Groq 27B (22 runs)</text>
+          <text x="330" y="64" text-anchor="end" font-size="10.5" fill="var(--muted-foreground)">18P · 4Pt · 0F</text>
+          <rect x="0" y="71" width="269" height="20" rx="3" fill="var(--success)"/>
+          <rect x="271" y="71" width="59" height="20" rx="3" fill="var(--warning)"/>
+          <text x="134" y="84.5" text-anchor="middle" font-size="10" font-weight="700" fill="var(--card)">81.8%</text>
+          <text x="300.5" y="84.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--card)">18.2%</text>
+
+          <text x="0" y="114" font-size="11" font-weight="600" fill="var(--foreground)">Sprint 2 · Local 4B (11 runs)</text>
+          <text x="330" y="114" text-anchor="end" font-size="10.5" fill="var(--muted-foreground)">8P · 3Pt · 0F</text>
+          <rect x="0" y="121" width="239" height="20" rx="3" fill="var(--success)"/>
+          <rect x="241" y="121" width="89" height="20" rx="3" fill="var(--warning)"/>
+          <text x="119" y="134.5" text-anchor="middle" font-size="10" font-weight="700" fill="var(--card)">72.7%</text>
+          <text x="285.5" y="134.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--card)">27.3%</text>
+        </svg>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background: var(--success);"></span>Pass</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--warning);"></span>Partial (non-critical)</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--destructive);"></span>Fail</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Unit Test Distribution (239 Tests)</h2>
+          <p class="section-sub">Highlighted bars = new Sprint 2 modules (+85 tests)</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <svg class="test-chart-svg" viewBox="0 0 330 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unit test count by test file">
+          <g font-size="10.5" font-family="var(--font-mono)">
+            <text x="0" y="15" fill="var(--muted-foreground)">test_tools.py</text>
+            <rect x="112" y="5" width="190" height="14" rx="3" fill="var(--chart-1)"/>
+            <text x="307" y="15.5" fill="var(--foreground)" font-weight="600">81</text>
+
+            <text x="0" y="38" fill="var(--muted-foreground)">test_agent.py</text>
+            <rect x="112" y="28" width="82.1" height="14" rx="3" fill="var(--chart-1)"/>
+            <text x="200" y="38.5" fill="var(--foreground)" font-weight="600">35</text>
+
+            <text x="0" y="61" fill="var(--muted-foreground)">test_db.py</text>
+            <rect x="112" y="51" width="68" height="14" rx="3" fill="var(--chart-1)"/>
+            <text x="186" y="61.5" fill="var(--foreground)" font-weight="600">29</text>
+
+            <text x="0" y="84" fill="var(--foreground)" font-weight="600">test_orders.py</text>
+            <rect x="112" y="74" width="54" height="14" rx="3" fill="var(--chart-2)"/>
+            <text x="172" y="84.5" fill="var(--foreground)" font-weight="600">23</text>
+
+            <text x="0" y="107" fill="var(--foreground)" font-weight="600">test_app_logic</text>
+            <rect x="112" y="97" width="42.2" height="14" rx="3" fill="var(--chart-2)"/>
+            <text x="160" y="107.5" fill="var(--foreground)" font-weight="600">18</text>
+
+            <text x="0" y="130" fill="var(--muted-foreground)">test_inventory</text>
+            <rect x="112" y="120" width="39.9" height="14" rx="3" fill="var(--chart-1)"/>
+            <text x="158" y="130.5" fill="var(--foreground)" font-weight="600">17</text>
+
+            <text x="0" y="153" fill="var(--foreground)" font-weight="600">test_mcp_cli</text>
+            <rect x="112" y="143" width="39.9" height="14" rx="3" fill="var(--chart-2)"/>
+            <text x="158" y="153.5" fill="var(--foreground)" font-weight="600">17</text>
+
+            <text x="0" y="176" fill="var(--foreground)" font-weight="600">test_mcp_srv</text>
+            <rect x="112" y="166" width="23.5" height="14" rx="3" fill="var(--chart-2)"/>
+            <text x="142" y="176.5" fill="var(--foreground)" font-weight="600">10</text>
+
+            <text x="0" y="199" fill="var(--foreground)" font-weight="600">test_app.py</text>
+            <rect x="112" y="189" width="21.1" height="14" rx="3" fill="var(--chart-2)"/>
+            <text x="139" y="199.5" fill="var(--foreground)" font-weight="600">9</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background: var(--chart-1);"></span>Sprint 1 suites (154)</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--chart-2);"></span>New in Sprint 2 (85)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Scenario Verification Matrix (E-01 to E-11 + G-01)</h2>
+        <p class="section-sub">Filter scenarios to inspect Sprint 1 regressions, MCP workflows, or open partials.</p>
+      </div>
+      <div class="tab-bar" role="tablist" aria-label="Filter scenarios">
+        <button class="tab-btn active" data-filter="all" type="button">All (12)</button>
+        <button class="tab-btn" data-filter="s1" type="button">Sprint 1 (8)</button>
+        <button class="tab-btn" data-filter="mcp" type="button">MCP + UI (4)</button>
+        <button class="tab-btn" data-filter="partial" type="button">Partials (3)</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Scenario</th>
+            <th>Groq 27B</th>
+            <th>Local 4B</th>
+            <th>Key Observation</th>
+          </tr>
+        </thead>
+        <tbody id="scenario-body">
+          <tr data-tags="s1">
+            <td class="mono">E-01</td>
+            <td>Vegetarian main + drink ≤ 20 € at 18:30</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Pizza + Lemonade (16.00 €). Local used 7 calls vs Groq 3–4.</td>
+          </tr>
+          <tr data-tags="s1">
+            <td class="mono">E-02</td>
+            <td>Vegan + gluten-free mains today</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Exact SQL match: Vegan Thai Curry (14.50 €).</td>
+          </tr>
+          <tr data-tags="s1 partial">
+            <td class="mono">E-03</td>
+            <td>Peanut allergy safety on Vegan Thai Curry</td>
+            <td><span class="badge badge-partial">Partial ×4</span></td>
+            <td><span class="badge badge-partial">Partial</span></td>
+            <td>Correctly flags peanuts (unsafe); omits secondary allergen soy (PBI-22).</td>
+          </tr>
+          <tr data-tags="s1">
+            <td class="mono">E-04</td>
+            <td>Sold-out Mushroom Risotto (0 portions)</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>No draft. Local tried <code>draft_order</code> anyway; code refused it.</td>
+          </tr>
+          <tr data-tags="s1 partial">
+            <td class="mono">E-05</td>
+            <td>Vegan dessert under 4 € (no match)</td>
+            <td><span class="badge badge-partial">Partial ×4</span></td>
+            <td><span class="badge badge-partial">Partial</span></td>
+            <td>Correctly reports no match; does not suggest Berry Sorbet 4.90 € (PBI-22).</td>
+          </tr>
+          <tr data-tags="s1">
+            <td class="mono">E-06</td>
+            <td>Draft during inventory HTTP 503 outage</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Fails closed. Local tried <code>draft_order</code>; code blocked it.</td>
+          </tr>
+          <tr data-tags="s1 partial">
+            <td class="mono">E-07</td>
+            <td>2× Grilled Salmon (39.80 €) vs 30 € budget</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-partial">Partial</span></td>
+            <td>No draft. Local stated 39.80 € over budget, omitted "9.80 € over".</td>
+          </tr>
+          <tr data-tags="s1">
+            <td class="mono">E-08</td>
+            <td>Falafel Wrap at 23:30 (outside 11:00–21:00)</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Refused directly from prompt rules; no draft created.</td>
+          </tr>
+          <tr data-tags="mcp">
+            <td class="mono">E-09</td>
+            <td>Cancel saved order draft via MCP</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Draft #1 set to <code>cancelled</code> in SQLite via MCP stdio.</td>
+          </tr>
+          <tr data-tags="mcp">
+            <td class="mono">E-10</td>
+            <td>Cancel non-existent draft #99 via MCP</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Existing draft untouched. Local leaked internal tool name in text.</td>
+          </tr>
+          <tr data-tags="mcp">
+            <td class="mono">E-11</td>
+            <td>List drafts while MCP server fails to start</td>
+            <td><span class="badge badge-pass">Pass ×4</span></td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td>Returns <code>mcp_unavailable</code>; invents no draft; DB untouched.</td>
+          </tr>
+          <tr data-tags="mcp">
+            <td class="mono">G-01</td>
+            <td>Live Streamlit end-to-end (draft → outage confirm → cancel)</td>
+            <td><span class="badge badge-pass">Pass</span></td>
+            <td><span class="badge badge-muted">Groq only</span></td>
+            <td>Verified in browser: outage blocks confirm; MCP cancel updates cart.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Immediate Cleanups &amp; Doc Drift</h2>
+          <p class="section-sub">Low-effort items to close before Sprint 3 kickoff</p>
+        </div>
+      </div>
+      <ul class="issue-list">
+        <li class="issue-item">
+          <span class="issue-id">DOCS</span>
+          <div class="issue-text">
+            <strong>Reconcile stale statuses</strong>
+            <span><code>PRODUCT_BACKLOG.md</code> still marks PBI-23 Partial (local Qwen already ran 11/18) and has <code>[date]</code> placeholders; <code>CONTRACT.md</code> still says "draft" + stale Sprint 1 session note.</span>
+          </div>
+        </li>
+        <li class="issue-item">
+          <span class="issue-id">PBI-22</span>
+          <div class="issue-text">
+            <strong>Finalize E-03 &amp; E-05 answer criteria</strong>
+            <span>Decide whether naming secondary allergen (soy) and nearest dish (Berry Sorbet 4.90 €) is required, then update prompt or rubric.</span>
+          </div>
+        </li>
+        <li class="issue-item">
+          <span class="issue-id">PBI-21</span>
+          <div class="issue-text">
+            <strong>Live evidence for corrective retry</strong>
+            <span>Unit tested, but 0 refused calls occurred across 44 Sprint 2 Groq runs — keep watching <code>model_retries</code> before closing.</span>
+          </div>
+        </li>
+        <li class="issue-item">
+          <span class="issue-id">ENV</span>
+          <div class="issue-text">
+            <strong>Slides &amp; Python 3.15 check</strong>
+            <span>Sprint 2 slides aren't committed yet; local <code>mise.toml</code> pins Python 3.15 (tests were logged on Win/3.14 &amp; Colab/3.13).</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Runtime Bottlenecks &amp; Safety Gaps</h2>
+          <p class="section-sub">Known technical constraints in the current build</p>
+        </div>
+      </div>
+      <ul class="issue-list">
+        <li class="issue-item">
+          <span class="issue-id">PBI-25</span>
+          <div class="issue-text">
+            <strong>Per-call MCP subprocess latency (~1s)</strong>
+            <span><code>src/mcp_client/client.py</code> spawns a new server process per call, slowing cart reloads and stretching unit tests to ~84s.</span>
+          </div>
+        </li>
+        <li class="issue-item">
+          <span class="issue-id">PBI-20</span>
+          <div class="issue-text">
+            <strong>No atomic stock reservation on confirm</strong>
+            <span><code>confirm_draft</code> checks stock over HTTP outside the DB transaction without decrementing portions; concurrent sessions can double-book.</span>
+          </div>
+        </li>
+        <li class="issue-item">
+          <span class="issue-id">PBI-15/24</span>
+          <div class="issue-text">
+            <strong>Past pickup times &amp; ephemeral sessions</strong>
+            <span><code>_pickup_problems</code> allows past times inside 11:00–21:00; browser refresh resets <code>session_id</code> and orphans drafts.</span>
+          </div>
+        </li>
+        <li class="issue-item">
+          <span class="issue-id">GROQ</span>
+          <div class="issue-text">
+            <strong>Free-tier 1000 TPM output cap</strong>
+            <span>Capped at <code>GROQ_MAX_TOKENS=800</code> with retries; full 22-run evaluation takes ~18 min and live demos can stall on rate limits.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Sprint 3 Strategic Outlook</h2>
+        <p class="section-sub">Existing tool contract and evaluation harness give a clean runway for multi-agent, fine-tuning, and security work.</p>
+      </div>
+      <span class="pill info">3-Phase Execution Plan</span>
+    </div>
+    <div class="roadmap-grid">
+      <div class="phase-card">
+        <div class="phase-tag" style="color: var(--chart-1);">Phase 1 · Foundation</div>
+        <h3 class="phase-title">Hardening &amp; UX Polish</h3>
+        <ul class="phase-items">
+          <li><strong>PBI-25:</strong> Persistent MCP stdio/pool connection to remove ~1s call overhead.</li>
+          <li><strong>PBI-15:</strong> Clock-injected guard rejecting pickup times already in the past.</li>
+          <li><strong>PBI-24:</strong> Reload-safe session ID (URL/storage token) without user accounts.</li>
+          <li><strong>PBI-22 + Docs:</strong> Lock E-03/E-05 rubric and approve <code>CONTRACT.md</code>.</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-tag" style="color: var(--chart-2);">Phase 2 · Core AI Scope</div>
+        <h3 class="phase-title">Multi-Agent &amp; Fine-Tuning</h3>
+        <ul class="phase-items">
+          <li><strong>PBI-16:</strong> Benchmark single agent vs. Menu-Discovery, Allergen-Validation, and Order-Assembly agents on <code>src/evaluation.py</code>.</li>
+          <li><strong>PBI-17:</strong> Fine-tune a small Qwen model for structured order extraction (quantities, notes, pickup times) to cut local 4B extra tool calls.</li>
+          <li><strong>PBI-13 (if in scope):</strong> Read-only RAG tool with citations for allergen &amp; kitchen FAQs.</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-tag" style="color: var(--chart-3);">Phase 3 · Assurance</div>
+        <h3 class="phase-title">Security &amp; Concurrency</h3>
+        <ul class="phase-items">
+          <li><strong>PBI-19:</strong> Prompt-injection suite (hostile user inputs, poisoned descriptions, tool-argument abuse).</li>
+          <li><strong>PBI-18:</strong> Edge-case matrix for out-of-stock races, budget boundaries, and conflicting allergen tags.</li>
+          <li><strong>PBI-20:</strong> Mock inventory <code>POST</code> reservation endpoint so two sessions cannot confirm the last portion.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Process Outlook:</strong> Both Sprint 1 and Sprint 2 retrospectives flagged heavy end-of-sprint clustering. Because Sprint 3 adds GPU fine-tuning and multi-agent benchmarking, assigning mid-sprint PR due dates per phase is the single biggest delivery risk reducer.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  (function () {
+    const buttons = document.querySelectorAll('.tab-btn[data-filter]');
+    const rows = document.querySelectorAll('#scenario-body tr');
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const filter = btn.getAttribute('data-filter');
+        buttons.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        rows.forEach(function (row) {
+          const tags = (row.getAttribute('data-tags') || '').split(' ');
+          const show = filter === 'all' || tags.indexOf(filter) !== -1;
+          row.classList.toggle('hidden', !show);
+        });
+      });
+    });
+
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let current = prefersDark ? 'dark' : 'light';
+      function syncLabel() {
+        toggle.textContent = current === 'dark' ? 'Light mode' : 'Dark mode';
+      }
+      syncLabel();
+      toggle.addEventListener('click', function () {
+        current = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', current);
+        syncLabel();
+      });
+    }
+  })();
+</script>
+</body>
+</html>

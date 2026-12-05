@@ -12,7 +12,7 @@ from functools import partial
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from src import mcp_client, tools
+from src import mcp_client, rag, tools
 
 
 class _Args(BaseModel):
@@ -72,6 +72,18 @@ class CancelDraftArgs(_Args):
     draft_id: int = Field(ge=1, description="The draft number, as returned by list_drafts.")
 
 
+class SearchPoliciesArgs(_Args):
+    query: str = Field(
+        min_length=1,
+        description="Question or keywords about kitchen policies, cross-contamination, pickup, packaging, or FAQs.",
+    )
+    top_k: int = Field(3, ge=1, le=5, description="Maximum number of policy passages to return (1-5).")
+    topic: str | None = Field(
+        None,
+        description="Optional topic filter: allergens, pickup, kitchen, or faq.",
+    )
+
+
 # (function, argument schema, description for the model)
 TOOL_SPECS = (
     (
@@ -120,19 +132,36 @@ TOOL_SPECS = (
     ),
 )
 
+RAG_TOOL_SPECS = (
+    (
+        rag.search_restaurant_policies,
+        SearchPoliciesArgs,
+        "Search the restaurant's written policy documents (cross-contamination warnings, pickup hold"
+        " times, substitutions, packaging, reheating, and FAQs). Use this for policy questions, not"
+        " for dish prices, ingredients, or live stock.",
+    ),
+)
+
 MCP_TOOL_NAMES = frozenset({"list_drafts", "cancel_draft"})
+RAG_TOOL_NAMES = frozenset({"search_restaurant_policies"})
 
 
 def tool_path(name):
-    """How a tool call runs: 'mcp' through the MCP client and server, or 'direct' in Python."""
-    return "mcp" if name in MCP_TOOL_NAMES else "direct"
+    """How a tool call runs: 'mcp', 'rag', or 'direct' in Python."""
+    if name in MCP_TOOL_NAMES:
+        return "mcp"
+    if name in RAG_TOOL_NAMES:
+        return "rag"
+    return "direct"
 
 
-def make_tools(ctx):
+def make_tools(ctx, include_rag=True):
     """Return {tool name: LangChain tool} with `ctx` bound to each function.
 
     To build a model, only the schemas matter, so `ctx` can be None there.
+    Set `include_rag=False` to run the baseline without the RAG policy tool.
     """
+    specs = TOOL_SPECS + (RAG_TOOL_SPECS if include_rag else ())
     return {
         func.__name__: StructuredTool.from_function(
             func=partial(func, ctx),
@@ -140,7 +169,7 @@ def make_tools(ctx):
             description=description,
             args_schema=schema,
         )
-        for func, schema, description in TOOL_SPECS
+        for func, schema, description in specs
     }
 
 

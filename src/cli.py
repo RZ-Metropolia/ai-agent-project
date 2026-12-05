@@ -3,6 +3,7 @@
 Run from the project root:
     python -m src.cli                 # Qwen on Groq
     python -m src.cli --trace         # also show the tool calls
+    python -m src.cli --no-rag        # disable the RAG policy tool (baseline)
     python -m src.cli --mode local    # local Qwen3.5-4B (needs a GPU)
 
 The chat starts its own mock inventory API in the background. The MCP client starts the
@@ -20,24 +21,29 @@ from src.config import load_context
 from src.db import ensure_db
 from src.inventory_api import BackgroundServer
 from src.inventory_client import InventoryClient
+from src.rag.pipeline import ensure_index
 
 
 def main():
     parser = argparse.ArgumentParser(description="Chat with the restaurant order agent.")
     parser.add_argument("--mode", choices=["groq", "local"], default="groq")
     parser.add_argument("--trace", action="store_true", help="show the tool calls")
+    parser.add_argument("--no-rag", action="store_true", help="disable the RAG policy tool")
     args = parser.parse_args()
+    include_rag = not args.no_rag
 
     context = load_context()
     if ensure_db(context.db_path):
         print(f"Created {context.db_path}")
-    model = build_model(args.mode)
+    if include_rag:
+        ensure_index(context.knowledge_dir, context.rag_index_path)
+    model = build_model(args.mode, include_rag=include_rag)
 
     with BackgroundServer() as server:
         ctx = replace(
             context, inventory=InventoryClient(server.url), session_id=app_logic.new_session_id()
         )
-        tool_map = make_tools(ctx)
+        tool_map = make_tools(ctx, include_rag=include_rag)
         print(f"Service day: {ctx.service_date:%A %Y-%m-%d}.")
         print("Type 'confirm 1' to confirm draft 1 yourself, or 'quit' to stop.")
         history = []

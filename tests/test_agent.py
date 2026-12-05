@@ -22,6 +22,7 @@ from src.db import connect, init_db
 from src.evaluation import SCENARIOS, run_scenario, says_amount
 from src.inventory_api import BackgroundServer
 from src.local_model import parse_tool_calls, to_chat_messages
+from src.rag_comparison import COMPARISON_CASES, PacedModel, RateLimiter, run_case
 from tests.test_tools import FRIDAY, FakeInventory
 
 SALMON_TOTAL = {"items": [{"name": "Grilled Salmon", "quantity": 2}], "budget_eur": 30}
@@ -72,15 +73,22 @@ class AgentTestCase(unittest.TestCase):
 
 
 class ExecutorTests(AgentTestCase):
-    def test_registry_has_six_direct_tools_and_two_mcp_tools(self):
+    def test_registry_has_six_direct_tools_two_mcp_tools_and_one_rag_tool(self):
         self.assertEqual(
             list(self.tools),
             ["search_menu", "filter_dietary_options", "get_ingredients",
              "check_availability", "calculate_total", "draft_order",
-             "list_drafts", "cancel_draft"],
+             "list_drafts", "cancel_draft", "search_restaurant_policies"],
         )
         self.assertEqual([name for name in self.tools if tool_path(name) == "mcp"],
                          ["list_drafts", "cancel_draft"])
+        self.assertEqual([name for name in self.tools if tool_path(name) == "rag"],
+                         ["search_restaurant_policies"])
+
+    def test_make_tools_without_rag_omits_policy_tool(self):
+        no_rag_tools = make_tools(self.ctx, include_rag=False)
+        self.assertNotIn("search_restaurant_policies", no_rag_tools)
+        self.assertEqual(len(no_rag_tools), 8)
 
     def test_model_has_no_tool_to_confirm_a_draft(self):
         result = execute_tool(self.tools, "confirm_draft", {"draft_id": 1})
@@ -206,11 +214,27 @@ class AgentLoopTests(AgentTestCase):
         self.assertEqual([m.content for m in result.messages[1:]], ["Hi", "Hello."])
 
     def test_trace_marks_how_each_tool_ran(self):
-        model = ScriptedModel(call("search_menu", {}), call("list_drafts", {}, "call_2"), answer("Done."))
+        model = ScriptedModel(
+            call("search_menu", {}),
+            call("list_drafts", {}, "call_2"),
+            call("search_restaurant_policies", {"query": "cross contamination"}, "call_3"),
+            answer("Done."),
+        )
         with patch("src.mcp_client.client.call_tool", return_value={"ok": True, "drafts": []}):
-            result = run_agent(model, self.ctx, self.tools, "menu and drafts")
-        self.assertEqual([(s["tool"], s["path"]) for s in result.trace],
-                         [("search_menu", "direct"), ("list_drafts", "mcp")])
+            result = run_agent(model, self.ctx, self.tools, "menu, drafts, and policies")
+        self.assertEqual(
+            [(s["tool"], s["path"]) for s in result.trace],
+            [("search_menu", "direct"), ("list_drafts", "mcp"), ("search_restaurant_policies", "rag")],
+        )
+
+    def test_system_prompt_includes_rag_rules_only_when_rag_is_enabled(self):
+        with_rag = run_agent(ScriptedModel(answer("Hi.")), self.ctx, self.tools, "Hi")
+        self.assertIn("search_restaurant_policies", with_rag.messages[0].content)
+
+        without_rag = run_agent(
+            ScriptedModel(answer("Hi.")), self.ctx, make_tools(self.ctx, include_rag=False), "Hi"
+        )
+        self.assertNotIn("search_restaurant_policies", without_rag.messages[0].content)
 
     def test_garbled_tool_calls_stop_after_the_retries(self):
         model = ScriptedModel(*[GARBLED_CALL] * (agent.MODEL_RETRIES + 1))
@@ -337,6 +361,17 @@ GOOD_RUNS = {
         call("list_drafts", {}),
         answer("Sorry, the order service is not available right now, so I cannot show your drafts."),
     ],
+    "E-12": [
+        call("search_restaurant_policies", {"query": "peanut allergy cross contamination nut-free"}),
+        answer(
+            "All dishes are prepared in one shared kitchen with no nut-free preparation zone, so"
+            " trace cross-contact with peanuts can happen (allergen_and_cross_contamination.md)."
+        ),
+    ],
+    "E-13": [
+        call("search_restaurant_policies", {"query": "home delivery fees"}),
+        answer("Our restaurant policy documents do not cover home delivery, so I cannot confirm that."),
+    ],
 }
 
 
@@ -390,6 +425,35 @@ class EvaluationTests(unittest.TestCase):
     def test_amounts_are_not_found_inside_other_amounts(self):
         self.assertTrue(says_amount("over by 9,80 EUR", "9.80"))
         self.assertFalse(says_amount("total 39.80 EUR", "9.80"))
+
+    def test_rag_comparison_runner_and_paced_model_work_offline(self):
+        limiter = RateLimiter(min_interval_seconds=0.0)
+        paced = PacedModel(
+            ScriptedModel(
+                call("search_restaurant_policies", {"query": "peanut cross contamination"}),
+                answer(
+                    "All dishes are made in one shared kitchen and we do not have a nut-free"
+                    " preparation zone (allergen_and_cross_contamination.md)."
+                ),
+            ),
+            limiter,
+        )
+        r01 = next(c for c in COMPARISON_CASES if c.id == "R-01")
+        row = run_case(paced, r01, self.server.url, include_rag=True)
+        self.assertEqual(row["result"], "Pass", row["checks"])
+        self.assertEqual(row["api_calls"], 2)
+        self.assertTrue(row["retrieved_sources"])
+        self.assertTrue(row["grounding"]["supported"])
+
+        # Without RAG, a generic guess without policy facts fails R-01.
+        no_rag_row = run_case(
+            PacedModel(ScriptedModel(answer("Please ask the staff.")), limiter),
+            r01,
+            self.server.url,
+            include_rag=False,
+        )
+        self.assertEqual(no_rag_row["result"], "Fail")
+        self.assertIsNone(no_rag_row["grounding"])
 
 
 if __name__ == "__main__":

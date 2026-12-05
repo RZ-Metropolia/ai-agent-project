@@ -1,0 +1,119 @@
+# Sprint 3 Function Unit Tests — Restaurant Order Agent
+
+Unit tests check our own functions in isolation. They are separate from the assistant evaluation in [SPRINT_3_EVALUATION.md](SPRINT_3_EVALUATION.md) and the paired comparisons in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md), which run a real Qwen model from request to answer.
+
+## How to run
+
+```bash
+python -m unittest discover tests
+```
+
+The tests need no API key, no network access, and no GPU. Each test builds a fresh SQLite database and temporary RAG index in a temporary folder.
+
+## Test run
+
+| Item | Value |
+|---|---|
+| Date | 2026-12-05 |
+| Environment | Python 3.13.18, macOS arm64, `fastapi` 0.165.2, `langchain-core` 1.9.1, `mcp` 1.30.0, `pydantic` 2.14.4, `streamlit` 1.68.0 |
+| Result | **260 tests ran, 260 passed, 0 failed** |
+| Full output | [test_results/sprint3_unit_tests.txt](test_results/sprint3_unit_tests.txt) |
+
+Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 (RAG increment) added **21 new tests** and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests"). Additional unit tests for multi-agent orchestration (PBI-16) and fine-tuned Qwen structured extraction (PBI-17) will be added as those increments are implemented.
+
+## What replaces the real services
+
+| Real part | In the tests | Why |
+|---|---|---|
+| Qwen (Groq or local) | `ScriptedModel`: plays back fixed tool calls and answers | The model is not deterministic and needs an API key or a GPU. |
+| Inventory API | `FakeInventory`, `httpx.MockTransport`, or the real mock API on a free port | To force stock values, HTTP errors, timeouts, and bad JSON. |
+| MCP server | Real server process over stdio in `RealServerTests`; `unittest.mock.patch` elsewhere | To test both the real connection and the client's own logic. |
+| RAG index | Temporary `rag_index.json` built from `data/knowledge/` or temporary `.md` files | To test indexing, rebuild detection, retrieval, and corrupt-index recovery without touching repo files. |
+| Streamlit | `streamlit.testing.v1.AppTest` runs the real `app.py` | To click buttons, toggle RAG/outage switches, and read page state without a browser. |
+
+## Test files
+
+| File | Tests | Sprint 2 → 3 | Component |
+|---|---|---|---|
+| `tests/test_db.py` | 29 | — | Schema, constraints, seed data, and evaluation fixture data |
+| `tests/test_inventory.py` | 17 | — | Mock inventory API and the API client (adapter) |
+| `tests/test_tools.py` | 81 | — | The six direct tools, and E-01 to E-08 at tool level |
+| `tests/test_orders.py` | 23 | — | Sessions, and the list, cancel, and confirm rules |
+| `tests/test_mcp_server.py` | 10 | — | Functions exposed by the MCP server |
+| `tests/test_mcp_client.py` | 17 | — | MCP result handling, server settings, and real stdio calls |
+| `tests/test_agent.py` | 38 | **+3** | Executor, agent loop, retry, XML parser, evaluation checks, RAG toggle, and `rag_comparison` runner |
+| `tests/test_app_logic.py` | 18 | *(1 updated)* | Business logic behind the Streamlit page (including `rag` path formatting) |
+| `tests/test_app.py` | 11 | **+2** | The Streamlit page itself (including RAG policy trace and sidebar RAG toggle) |
+| `tests/test_rag.py` | 16 | **New (+16)** | RAG preprocessing, chunking, TF-IDF index, retrieval, policy tool, and grounding checks |
+| **Total** | **260** | **+21** | |
+
+## Evidence by area
+
+### Sprint 1–2 baseline areas (preserved, 239 tests passing)
+
+All 239 tests from [SPRINT_2_UNIT_TESTS.md](SPRINT_2_UNIT_TESTS.md) continue to pass without regressions across the six Sprint 2 areas:
+- **Data insertion, retrieval, filtering, and validation** (`test_db.py`, `test_tools.py`, `test_orders.py`) — 133 tests pass.
+- **Generic functions and API tool adapters** (`test_inventory.py`, `test_tools.py`) — 17 inventory + pricing/budget tool tests pass.
+- **Tool input validation and result processing** (`test_agent.py`) — unknown tools, context/session injection protection, `confirm_draft` model block, corrective retry, and friendly errors all pass.
+- **Functions exposed by the MCP server** (`test_mcp_server.py`) — 10 tests pass.
+- **MCP client-side processing and wrappers** (`test_mcp_client.py`) — 17 tests pass (including real stdio calls).
+- **Business logic called from the Streamlit interface** (`test_app_logic.py`, `test_app.py`) — 27 Sprint 2 tests pass.
+
+### New in Sprint 3: RAG preprocessing, chunking, indexing, retrieval, and grounding
+
+Each row is one test from `tests/test_rag.py` in the saved run above.
+
+| Function/component | Test input or condition | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| `tokenize` | `"Peanut allergies in the shared kitchen!"` | Lowercases, removes stopwords (`in`, `the`), normalizes suffixes, emits unigrams + bigrams | Contains `peanut`, `allergy`, `kitchen`, `peanut allergy`; excludes `in`, `the` | Pass |
+| `load_documents` | `DEFAULT_KNOWLEDGE_DIR` (`data/knowledge/`) | Loads all 4 Markdown files with valid `topic`, `source`, `title`, `body` | 4 docs loaded with topics `{allergens, pickup, kitchen, faq}` | Pass |
+| `chunk_document` | Short section + 120-word section (`max_chars=200`, `overlap=40`) | Splits by `##` headings, deterministic `chunk_id`, overlapping adjacent chunks | `sample_policy#short-section-0` created; long section split with overlapping words | Pass |
+| `build_index` / `load_index` | Build from `data/knowledge/` and reload JSON | Round-trip preserves chunk count and SHA-256 fingerprint | `chunk_count == len(chunks) > 8`, fingerprint matches | Pass |
+| `ensure_index` | Policy text edited from `"30 minutes"` to `"45 minutes"` | Fingerprint changes and index automatically rebuilds | New fingerprint and `"45 minutes"` present in rebuilt chunk | Pass |
+| `retrieve` | 4 known-policy queries (allergens, pickup, substitutions, reheating) | Top-ranked chunk comes from the matching policy file | Exact expected source ranked first for all 4 queries | Pass |
+| `retrieve` | 4 uncovered queries (home delivery, calories, student discount, table booking) | Score cutoff (`min_score=0.12`) returns empty list `[]` | Returned `[]` for all 4 missing-evidence queries | Pass |
+| `retrieve` | `query="Margherita Pizza"`, `top_k=1`, `topic="faq"` | At most 1 result, all matching `topic="faq"` | Returned `<= 1` chunk with `topic="faq"` | Pass |
+| `search_restaurant_policies` | Known peanut-allergy cross-contamination query | `ok=True`, `has_evidence=True`, top source `allergen_and_cross_contamination.md` | Matched expected structure and top source | Pass |
+| `search_restaurant_policies` | Uncovered home-delivery query | `ok=True`, `has_evidence=False`, `chunks=[]`, clear message | Returned empty chunks and no-evidence message | Pass |
+| `search_restaurant_policies` | Empty/blank query, `top_k` in `{0, 6, True}`, unknown topic `"delivery"` | `invalid_argument` / `unknown_topic` with allowed topics list | Refused all 6 invalid calls cleanly | Pass |
+| `search_restaurant_policies` | Missing `knowledge_dir` | Fails closed with `error.code == "rag_unavailable"` | Returned `ok=False`, `rag_unavailable` | Pass |
+| `search_restaurant_policies` | Corrupt `{corrupt json` index file | Rebuilds index from `data/knowledge/` and returns grounded chunks | Recovered cleanly and rewrote valid JSON index | Pass |
+| `check_grounding` | Answer citing retrieved `allergen_and_cross_contamination.md` | `supported=True`, matched source recorded, `unknown_sources=[]` | As expected | Pass |
+| `check_grounding` | Answer citing unretrieved `delivery_policy.md` | `supported=False`, `unknown_sources=["delivery_policy.md"]` | Flagged fabricated citation | Pass |
+| `check_grounding` | Empty evidence: clear refusal vs. invented `"4.50 EUR"` fee | Refusal `supported=True`; invented fee `supported=False` | As expected | Pass |
+
+### New in Sprint 3: RAG tool integration, comparison runner, and Streamlit toggle
+
+| Function/component | Test input or condition | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| `make_tools` | Default (`include_rag=True`) vs. `include_rag=False` | 9 tools (6 direct, 2 MCP, 1 RAG) vs. 8 tools without `search_restaurant_policies` | Exact tool counts and `tool_path == "rag"` verified | Pass |
+| `run_agent` | Trace across direct, MCP, and RAG calls; prompt with/without RAG | Trace marks `direct`, `mcp`, `rag`; RAG prompt rules included only when enabled | Paths and conditional prompt verified | Pass |
+| `run_scenario` | `ScriptedModel` running E-01 through E-13 (including RAG E-12 & E-13) | All 13 scenarios pass; skipping tools fails every scenario | Passed all 13 scenarios | Pass |
+| `run_case` / `PacedModel` | `R-01` with RAG vs. without RAG in `src/rag_comparison.py` | With RAG passes with `grounding.supported=True`; generic guess without RAG fails | As expected (`api_calls=2` with RAG, Fail without) | Pass |
+| `trace_rows` | Trace containing `direct`, `mcp`, and `rag` entries | Labels paths as `"Python tool"`, `"MCP server"`, `"RAG knowledge base"` | As expected | Pass |
+| `app.py` | Policy question triggering `search_restaurant_policies` | Tool calls expander displays `search_restaurant_policies` and `RAG knowledge base` | Verified in `AppTest` | Pass |
+| `app.py` | Toggle sidebar *"Use policy knowledge base (RAG)"* off | Calls `load_model(include_rag=False)` without error | `loader.assert_called_once_with(include_rag=False)` passed | Pass |
+
+### Planned Sprint 3 unit test areas (pending implementation)
+
+| Area | Planned test file | Scope | Status |
+|---|---|---|---|
+| Multi-agent coordination & role boundaries (PBI-16) | `tests/test_multi_agent.py` | Agent role routing, handoff payloads, allergen/safety validator checks, coordination trace recording, single-agent baseline preservation, failure handling | Pending |
+| Fine-tuned Qwen structured extraction (PBI-17) | `tests/test_finetuning.py` | Dataset/split integrity (no train/test leakage), JSON schema validation for extracted order fields (items, quantities, notes, pickup time), fallback on malformed model output | Pending |
+
+## Changed Sprint 2 tests
+
+| Test | Change | Reason |
+|---|---|---|
+| `test_registry_has_six_direct_tools_two_mcp_tools` → `test_registry_has_six_direct_tools_two_mcp_tools_and_one_rag_tool` | Now expects 6 direct tools, 2 MCP tools, and 1 RAG tool (`search_restaurant_policies`) by default | RAG policy lookup was added to the default tool registry (and `test_make_tools_without_rag_omits_policy_tool` checks the 8-tool no-RAG mode). |
+| `test_trace_marks_how_each_tool_ran` | Added a `search_restaurant_policies` call and asserted path `"rag"` alongside `"direct"` and `"mcp"` | Verifies the new third tool path in traces. |
+| `test_rows_show_the_tool_the_path_and_the_outcome` | Added a `rag` trace entry asserting `"RAG knowledge base"` label | Verifies Streamlit trace formatting for RAG calls. |
+
+## Not unit tested, and why
+
+| Part | Reason | Other validation |
+|---|---|---|
+| `groq_model` and `LocalQwen.invoke` | Require a Groq API key (10 RPM / 100 RPD quota) or GPU | Covered by live Groq runs in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md) and [SPRINT_3_EVALUATION.md](SPRINT_3_EVALUATION.md). |
+| `src/cli.py` | Thin interactive CLI loop around tested functions | Run by hand (`--trace` and `--no-rag`). |
+| Streamlit visual layout in a real browser | `AppTest` verifies widgets, state, and callbacks, not CSS/visual appearance | Manual browser check planned as scenario G-02. |
+| Multi-agent and fine-tuning modules | Not implemented yet | Will be unit tested and re-recorded in `docs/test_results/sprint3_unit_tests.txt` before Sprint 3 Review. |

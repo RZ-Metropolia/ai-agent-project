@@ -45,10 +45,21 @@ Rules:
 Answer briefly and in the customer's language."""
 
 
-def system_prompt(ctx):
-    return SYSTEM_PROMPT.format(
+RAG_RULES = """
+11. For questions about cross-contamination, kitchen preparation, substitutions, pickup hold times,
+    packaging, reheating, or restaurant policies, use search_restaurant_policies. Cite the source
+    file or section from the retrieved chunks.
+12. If search_restaurant_policies returns has_evidence: false, say clearly that the restaurant's
+    policy documents do not cover this topic. Never guess or invent a policy."""
+
+
+def system_prompt(ctx, include_rag=True):
+    prompt = SYSTEM_PROMPT.format(
         pickup_open=f"{ctx.pickup_open:%H:%M}", pickup_close=f"{ctx.pickup_close:%H:%M}"
     )
+    if include_rag:
+        return prompt.replace("\n\nAnswer briefly", f"{RAG_RULES}\n\nAnswer briefly")
+    return prompt
 
 
 @dataclass
@@ -73,7 +84,12 @@ def is_tool_call_error(exc):
 
 def run_agent(model, ctx, tool_map, request, history=None):
     """Answer one customer request. `history` is the earlier conversation, without the system prompt."""
-    messages = [SystemMessage(system_prompt(ctx)), *(history or []), HumanMessage(request)]
+    include_rag = "search_restaurant_policies" in tool_map
+    messages = [
+        SystemMessage(system_prompt(ctx, include_rag=include_rag)),
+        *(history or []),
+        HumanMessage(request),
+    ]
     trace = []
     retries = 0
     retry_note = HumanMessage(RETRY_NOTE.format(tools=", ".join(tool_map)))
@@ -120,7 +136,7 @@ def run_agent(model, ctx, tool_map, request, history=None):
     return stop("Sorry, I could not finish this request. Please ask again.", "round_limit")
 
 
-def groq_model(model_name=None):
+def groq_model(model_name=None, include_rag=True):
     """Qwen on Groq. Needs GROQ_API_KEY in the environment or in .env."""
     from langchain_groq import ChatGroq
 
@@ -131,17 +147,17 @@ def groq_model(model_name=None):
         max_tokens=int(os.getenv("GROQ_MAX_TOKENS") or DEFAULT_GROQ_MAX_TOKENS),
         max_retries=4,  # Waits and tries again when the per-minute token limit is reached.
     )
-    return llm.bind_tools(list(make_tools(None).values()))
+    return llm.bind_tools(list(make_tools(None, include_rag=include_rag).values()))
 
 
-def build_model(mode):
+def build_model(mode, include_rag=True):
     """Return a model for 'groq' or 'local'. Both have invoke(messages) -> AIMessage."""
     if mode == "groq":
-        return groq_model()
+        return groq_model(include_rag=include_rag)
     if mode == "local":
         from src.local_model import LocalQwen
 
-        return LocalQwen()
+        return LocalQwen(include_rag=include_rag)
     raise ValueError(f"Unknown mode: {mode}")
 
 
@@ -149,6 +165,6 @@ def print_trace(result):
     if result.error:
         print(f"  Model error: {result.error[:300]}")
     for number, step in enumerate(result.trace, 1):
-        path = " via MCP" if step["path"] == "mcp" else ""
+        path = {"mcp": " via MCP", "rag": " via RAG"}.get(step["path"], "")
         print(f"  [{number}] {step['tool']}({json.dumps(step['args'], ensure_ascii=False)}){path}")
         print(f"      -> {json.dumps(step['result'], ensure_ascii=False)[:300]}")

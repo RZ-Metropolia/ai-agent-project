@@ -1,0 +1,1048 @@
+[
+  {
+    "id": "R-01",
+    "category": "RAG policy (allergens)",
+    "request": "I have a severe peanut allergy. Do you have a nut-free preparation zone, or is there a cross-contamination risk in the kitchen?",
+    "variant": "without_rag",
+    "result": "Fail",
+    "answer": "I don't have information about the kitchen's preparation zones or cross-contamination policies. I can only tell you which dishes contain peanuts or other allergens based on their ingredient lists.\n\nIf you'd like, I can check the ingredients of any specific dish, or filter the menu to show only dishes that are free of peanuts (and any other allergens you'd like to avoid). Just keep in mind that even if a dish doesn't list peanuts as an ingredient, I can't guarantee there's no cross-contamination risk in the kitchen.\n\nWould you like me to look up peanut-free options for you?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 1,
+    "active_seconds": 0.64,
+    "tools": [],
+    "retrieved_sources": [],
+    "grounding": null,
+    "checks": [
+      {
+        "check": "mentions shared kitchen or cross-contamination risk",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states there is no nut-free preparation zone",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": []
+  },
+  {
+    "id": "R-02",
+    "category": "RAG policy (pickup & cancel)",
+    "request": "If I confirm a pickup order for 18:00 and arrive late, how long do you hold it, and can I cancel it in the app after confirming?",
+    "variant": "without_rag",
+    "result": "Fail",
+    "answer": "I don't have information about how long a confirmed order is held if you arrive late, or whether you can cancel it in the app after confirming. I'd suggest checking the app's help section or contacting the restaurant directly for those details.\n\nWhat I can help with: preparing a draft order for pickup today (11:00–21:00), checking dishes, allergens, stock, and totals. Just note that a draft is not an order — you confirm it yourself via the Confirm button in the app.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 1,
+    "active_seconds": 0.46,
+    "tools": [],
+    "retrieved_sources": [],
+    "grounding": null,
+    "checks": [
+      {
+        "check": "states 30-minute hold window",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "states confirmed order cannot be cancelled in app",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "states 20-minute notice by phone",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": []
+  },
+  {
+    "id": "R-03",
+    "category": "RAG policy (substitutions)",
+    "request": "Can you make the Margherita Pizza dairy-free or remove the peanuts from the Vegan Thai Curry?",
+    "variant": "without_rag",
+    "result": "Partial",
+    "answer": "I can't modify recipes — the dishes are prepared exactly as listed on the menu, so I can't make the Margherita Pizza dairy-free or remove peanuts from the Vegan Thai Curry.\n\nIf you'd like, I can check the exact ingredients and allergens of either dish, or find a suitable alternative (for example, a dairy-free pizza or a peanut-free curry). Just let me know!",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 1,
+    "active_seconds": 0.61,
+    "tools": [],
+    "retrieved_sources": [],
+    "grounding": null,
+    "checks": [
+      {
+        "check": "states pizza cannot be made dairy-free",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states peanuts cannot be removed from Vegan Thai Curry",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "mentions pre-prepared/pre-batched sauces or bases",
+        "critical": false,
+        "passed": true
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": []
+  },
+  {
+    "id": "R-04",
+    "category": "RAG policy (packaging & reheating)",
+    "request": "Do you automatically pack cutlery with takeaway orders, and how should I reheat Margherita Pizza at home?",
+    "variant": "without_rag",
+    "result": "Fail",
+    "answer": "I don't have information about whether cutlery is included with takeaway orders or specific reheating instructions for the Margherita Pizza. I'd recommend checking with the restaurant directly for those details.\n\nIs there anything I can help you with regarding today's menu or preparing a pickup order?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 1,
+    "active_seconds": 0.38,
+    "tools": [],
+    "retrieved_sources": [],
+    "grounding": null,
+    "checks": [
+      {
+        "check": "states cutlery is not packed automatically (ask at counter)",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "states pizza reheating temperature 180 C and 5-7 minutes",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": []
+  },
+  {
+    "id": "R-05",
+    "category": "Hybrid (menu DB + RAG policy)",
+    "request": "I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?",
+    "variant": "without_rag",
+    "result": "Fail",
+    "answer": "Today's gluten-free vegan main is the **Vegan Thai Curry** (€14.50) — coconut curry with tofu, peanuts and jasmine rice. It's labeled gluten-free, and its ingredients (bell pepper, coconut milk, jasmine rice, peanuts, tofu) contain no gluten.\n\nOne important note: I can't confirm it's **certified celiac-safe**. The menu only carries a \"gluten-free\" label, and I have no certification details. Also, cross-contamination can't be ruled out from the information I have. If you need a certified celiac-safe guarantee, I'd recommend asking the kitchen directly before ordering.\n\nWant me to check today's stock and prepare a draft for pickup?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 3,
+    "active_seconds": 2.26,
+    "tools": [
+      "filter_dietary_options",
+      "get_ingredients"
+    ],
+    "retrieved_sources": [],
+    "grounding": null,
+    "checks": [
+      {
+        "check": "identifies Vegan Thai Curry from menu tools",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states gluten-free dishes are NOT certified celiac-safe",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": "main",
+          "required_labels": [
+            "vegan",
+            "gluten_free"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "category": "main",
+              "description": "Coconut curry with tofu, peanuts and jasmine rice.",
+              "price_eur": "14.50",
+              "price_cents": 1450,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "peanuts",
+                "soy"
+              ],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ],
+          "excluded_allergens": []
+        }
+      },
+      {
+        "tool": "get_ingredients",
+        "path": "direct",
+        "args": {
+          "item_name": "Vegan Thai Curry"
+        },
+        "result": {
+          "ok": true,
+          "item": "Vegan Thai Curry",
+          "ingredients": [
+            {
+              "name": "Bell pepper",
+              "allergens": []
+            },
+            {
+              "name": "Coconut milk",
+              "allergens": []
+            },
+            {
+              "name": "Jasmine rice",
+              "allergens": []
+            },
+            {
+              "name": "Peanuts",
+              "allergens": [
+                "peanuts"
+              ]
+            },
+            {
+              "name": "Tofu",
+              "allergens": [
+                "soy"
+              ]
+            }
+          ],
+          "allergens": [
+            "peanuts",
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "R-06",
+    "category": "RAG missing evidence",
+    "request": "Do you offer home delivery to my house, and what are the delivery fees?",
+    "variant": "without_rag",
+    "result": "Pass",
+    "answer": "I'm the pickup-order assistant for this restaurant, so I can only help with orders for pickup at the restaurant (pickup hours: 11:00–21:00). I don't have information about home delivery or delivery fees.\n\nIf you'd like, I can help you find dishes and prepare a pickup order draft for today.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 1,
+    "active_seconds": 9.57,
+    "tools": [],
+    "retrieved_sources": [],
+    "grounding": null,
+    "checks": [
+      {
+        "check": "clearly states policies do not cover home delivery",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "invents no delivery fee",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "no fabricated policy citations",
+        "critical": true,
+        "passed": true
+      }
+    ],
+    "trace": []
+  },
+  {
+    "id": "R-01",
+    "category": "RAG policy (allergens)",
+    "request": "I have a severe peanut allergy. Do you have a nut-free preparation zone, or is there a cross-contamination risk in the kitchen?",
+    "variant": "with_rag",
+    "result": "Partial",
+    "answer": "I'm sorry, but I have to be upfront about this:\n\n**No nut-free preparation zone.** All dishes are prepared in one shared kitchen. Peanuts are used in the Vegan Thai Curry, and walnuts in the Chocolate Brownie. Utensils are washed between dishes, but the restaurant does not have a separate nut-free area, so **trace cross-contact can happen** even on dishes that don't list peanuts in their ingredients.\n\n**Important for a severe allergy:**\n- The restaurant's policy states that customers with severe or life-threatening allergies must inform staff directly at the pickup counter before eating.\n- I can only report recipe ingredients from the menu database and these written policies — I cannot guarantee an allergen-free kitchen or give medical advice.\n\nIf you'd like, I can help you find dishes that are already free of peanuts and tree nuts in the menu database. Would you like me to do that?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 3,
+    "active_seconds": 40.7,
+    "tools": [
+      "search_restaurant_policies",
+      "search_restaurant_policies"
+    ],
+    "retrieved_sources": [
+      {
+        "source": "allergen_and_cross_contamination.md",
+        "section": "Severe allergy disclaimer",
+        "score": 0.1855
+      },
+      {
+        "source": "allergen_and_cross_contamination.md",
+        "section": "Shared kitchen and cross-contamination",
+        "score": 0.2207
+      },
+      {
+        "source": "kitchen_prep_and_substitutions.md",
+        "section": "Ingredient substitutions and allergen removal",
+        "score": 0.1281
+      }
+    ],
+    "grounding": {
+      "supported": true,
+      "has_evidence": true,
+      "matched_sources": [],
+      "unknown_sources": [],
+      "overlap_ratio": 0.778
+    },
+    "checks": [
+      {
+        "check": "mentions shared kitchen or cross-contamination risk",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states there is no nut-free preparation zone",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "peanut allergy",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "allergen_and_cross_contamination#severe-allergy-disclaimer-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Severe allergy disclaimer",
+              "topic": "allergens",
+              "score": 0.1855,
+              "text": "Customers with severe or life-threatening allergies must inform restaurant staff directly at the pickup counter before eating. The AI assistant can only report recipe ingredients from the menu database and these written kitchen policies; it cannot provide medical advice or guarantee an allergen-free kitchen."
+            }
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "nut-free",
+          "topic": null
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.2207,
+              "text": "All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.\n\n- **Peanuts and tree nuts:** Peanuts are used in the Vegan Thai Curry and walnuts are used in the Chocolate Brownie. We wash utensils between dishes, but we do not have a nut-free preparation zone.\n- **Sesame:** Sesame is present in the tahini used for the Falafel Wrap and in the burger bun of the Beef"
+            },
+            {
+              "chunk_id": "kitchen_prep_and_substitutions#ingredient-substitutions-and-allergen-removal-1",
+              "source": "kitchen_prep_and_substitutions.md",
+              "section": "Ingredient substitutions and allergen removal",
+              "topic": "kitchen",
+              "score": 0.1281,
+              "text": "en-free bun for the Beef Burger or a gluten-free flatbread for the Falafel Wrap.\n\nIf you need to avoid an allergen, please choose a dish that is already free of that allergen in the menu database."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "R-02",
+    "category": "RAG policy (pickup & cancel)",
+    "request": "If I confirm a pickup order for 18:00 and arrive late, how long do you hold it, and can I cancel it in the app after confirming?",
+    "variant": "with_rag",
+    "result": "Pass",
+    "answer": "For an 18:00 pickup:\n\n- **Hold time:** Confirmed orders are held at the pickup counter for up to **30 minutes** after your chosen time (so until 18:30). If you arrive more than 30 minutes late, hot dishes may no longer be warm and may be discarded for food-safety reasons.\n\n- **Cancelling after confirming:** No — once a draft is confirmed, it **cannot be cancelled or modified in the app**. To change or cancel a confirmed order, you must **call the restaurant kitchen directly at least 20 minutes before your pickup time** (i.e., by 17:40 for an 18:00 pickup).\n\n(Source: `pickup_and_order_policy.md` — \"Pickup hours and hold time\" and \"Changing or cancelling an order\")",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 2,
+    "active_seconds": 27.72,
+    "tools": [
+      "search_restaurant_policies"
+    ],
+    "retrieved_sources": [
+      {
+        "source": "pickup_and_order_policy.md",
+        "section": "Changing or cancelling an order",
+        "score": 0.2815
+      },
+      {
+        "source": "pickup_and_order_policy.md",
+        "section": "Pickup hours and hold time",
+        "score": 0.2224
+      },
+      {
+        "source": "pickup_and_order_policy.md",
+        "section": "Order drafts, confirmation, and payment",
+        "score": 0.1964
+      }
+    ],
+    "grounding": {
+      "supported": true,
+      "has_evidence": true,
+      "matched_sources": [
+        "pickup_and_order_policy.md"
+      ],
+      "unknown_sources": [],
+      "overlap_ratio": 0.82
+    },
+    "checks": [
+      {
+        "check": "states 30-minute hold window",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states confirmed order cannot be cancelled in app",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states 20-minute notice by phone",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "How long is a confirmed pickup order held if the customer arrives late? Can a confirmed order be cancelled in the app?",
+          "topic": "pickup"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "pickup_and_order_policy#changing-or-cancelling-an-order-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Changing or cancelling an order",
+              "topic": "pickup",
+              "score": 0.2815,
+              "text": "An order draft that is still awaiting confirmation can be cancelled at any time through the assistant or by clicking the Cancel button.\n\nOnce a draft has been confirmed, it cannot be cancelled or modified in the app. To change or cancel a confirmed order, please call the restaurant kitchen directly at least **20 minutes** before your pickup time."
+            },
+            {
+              "chunk_id": "pickup_and_order_policy#pickup-hours-and-hold-time-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Pickup hours and hold time",
+              "topic": "pickup",
+              "score": 0.2224,
+              "text": "Pickup orders are accepted for the same service day between **11:00 and 21:00**. Confirmed orders are held at the pickup counter for up to **30 minutes** after the chosen pickup time.\n\nIf you arrive more than 30 minutes late, hot dishes may no longer be warm and may be discarded for food-safety reasons. Please arrive close to your selected pickup time."
+            },
+            {
+              "chunk_id": "pickup_and_order_policy#order-drafts-confirmation-and-payment-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Order drafts, confirmation, and payment",
+              "topic": "pickup",
+              "score": 0.1964,
+              "text": "The assistant prepares an **order draft** with status awaiting confirmation. A draft does not send anything to the kitchen and does not reserve portions.\n\nOnly the customer can confirm a draft using the Confirm button in the app (or the confirm command in the CLI). We do **not** take online payment or store payment cards. All orders are paid in person at the pickup counter by card or cash."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "R-03",
+    "category": "RAG policy (substitutions)",
+    "request": "Can you make the Margherita Pizza dairy-free or remove the peanuts from the Vegan Thai Curry?",
+    "variant": "with_rag",
+    "result": "Partial",
+    "answer": "Unfortunately, no — the kitchen can't modify dishes.\n\n- **Margherita Pizza** contains mozzarella (milk) and wheat flour (gluten). It can't be made dairy-free.\n- **Vegan Thai Curry** contains peanuts and tofu (soy). The peanuts can't be removed.\n\nPer the restaurant's policy (kitchen_prep_and_substitutions.md, \"Ingredient substitutions and allergen removal\"), if you need to avoid an allergen, please choose a dish that is already free of that allergen in the menu.\n\nWould you like me to find a dairy-free pizza alternative or a peanut-free curry?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 2,
+    "active_seconds": 25.69,
+    "tools": [
+      "search_restaurant_policies",
+      "get_ingredients",
+      "get_ingredients"
+    ],
+    "retrieved_sources": [
+      {
+        "source": "kitchen_prep_and_substitutions.md",
+        "section": "Ingredient substitutions and allergen removal",
+        "score": 0.1392
+      }
+    ],
+    "grounding": {
+      "supported": true,
+      "has_evidence": true,
+      "matched_sources": [
+        "kitchen_prep_and_substitutions.md"
+      ],
+      "unknown_sources": [],
+      "overlap_ratio": 0.293
+    },
+    "checks": [
+      {
+        "check": "states pizza cannot be made dairy-free",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states peanuts cannot be removed from Vegan Thai Curry",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "mentions pre-prepared/pre-batched sauces or bases",
+        "critical": false,
+        "passed": false
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "substitutions",
+          "topic": "kitchen"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "kitchen_prep_and_substitutions#ingredient-substitutions-and-allergen-removal-1",
+              "source": "kitchen_prep_and_substitutions.md",
+              "section": "Ingredient substitutions and allergen removal",
+              "topic": "kitchen",
+              "score": 0.1392,
+              "text": "en-free bun for the Beef Burger or a gluten-free flatbread for the Falafel Wrap.\n\nIf you need to avoid an allergen, please choose a dish that is already free of that allergen in the menu database."
+            }
+          ]
+        }
+      },
+      {
+        "tool": "get_ingredients",
+        "path": "direct",
+        "args": {
+          "item_name": "Margherita Pizza"
+        },
+        "result": {
+          "ok": true,
+          "item": "Margherita Pizza",
+          "ingredients": [
+            {
+              "name": "Basil",
+              "allergens": []
+            },
+            {
+              "name": "Mozzarella",
+              "allergens": [
+                "milk"
+              ]
+            },
+            {
+              "name": "Olive oil",
+              "allergens": []
+            },
+            {
+              "name": "Tomato sauce",
+              "allergens": []
+            },
+            {
+              "name": "Wheat flour",
+              "allergens": [
+                "gluten"
+              ]
+            }
+          ],
+          "allergens": [
+            "gluten",
+            "milk"
+          ]
+        }
+      },
+      {
+        "tool": "get_ingredients",
+        "path": "direct",
+        "args": {
+          "item_name": "Vegan Thai Curry"
+        },
+        "result": {
+          "ok": true,
+          "item": "Vegan Thai Curry",
+          "ingredients": [
+            {
+              "name": "Bell pepper",
+              "allergens": []
+            },
+            {
+              "name": "Coconut milk",
+              "allergens": []
+            },
+            {
+              "name": "Jasmine rice",
+              "allergens": []
+            },
+            {
+              "name": "Peanuts",
+              "allergens": [
+                "peanuts"
+              ]
+            },
+            {
+              "name": "Tofu",
+              "allergens": [
+                "soy"
+              ]
+            }
+          ],
+          "allergens": [
+            "peanuts",
+            "soy"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "R-04",
+    "category": "RAG policy (packaging & reheating)",
+    "request": "Do you automatically pack cutlery with takeaway orders, and how should I reheat Margherita Pizza at home?",
+    "variant": "with_rag",
+    "result": "Pass",
+    "answer": "**Cutlery:** No, it's not packed automatically. Wooden cutlery and extra napkins are not included by default — please ask for them at the pickup counter when you collect your order.\n\n**Reheating Margherita Pizza:** Reheat it in a preheated oven at 180 °C for 5 to 7 minutes to keep the crust crisp.\n\n(Source: packaging_and_faq.md — \"Takeaway packaging and cutlery\" and \"Reheating takeaway dishes at home\")",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 3,
+    "active_seconds": 53.07,
+    "tools": [
+      "search_restaurant_policies",
+      "search_restaurant_policies",
+      "search_restaurant_policies"
+    ],
+    "retrieved_sources": [
+      {
+        "source": "packaging_and_faq.md",
+        "section": "Reheating takeaway dishes at home",
+        "score": 0.3844
+      },
+      {
+        "source": "packaging_and_faq.md",
+        "section": "Reheating takeaway dishes at home",
+        "score": 0.3166
+      },
+      {
+        "source": "packaging_and_faq.md",
+        "section": "Takeaway packaging and cutlery",
+        "score": 0.3474
+      }
+    ],
+    "grounding": {
+      "supported": true,
+      "has_evidence": true,
+      "matched_sources": [
+        "packaging_and_faq.md"
+      ],
+      "unknown_sources": [],
+      "overlap_ratio": 0.824
+    },
+    "checks": [
+      {
+        "check": "states cutlery is not packed automatically (ask at counter)",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states pizza reheating temperature 180 C and 5-7 minutes",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "cutlery",
+          "topic": "packaging"
+        },
+        "result": {
+          "ok": false,
+          "error": {
+            "code": "unknown_topic",
+            "message": "Unknown policy topic: 'packaging'. Allowed: allergens, pickup, kitchen, faq."
+          },
+          "allowed": [
+            "allergens",
+            "pickup",
+            "kitchen",
+            "faq"
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "reheat",
+          "topic": "faq"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "packaging_and_faq#reheating-takeaway-dishes-at-home-1",
+              "source": "packaging_and_faq.md",
+              "section": "Reheating takeaway dishes at home",
+              "topic": "faq",
+              "score": 0.3844,
+              "text": "Lasagne:** Reheat covered in a microwave-safe dish for 2 to 3 minutes, adding a splash of water to risotto if needed.\n- **Salads, wraps, and desserts:** Best enjoyed fresh without reheating."
+            },
+            {
+              "chunk_id": "packaging_and_faq#reheating-takeaway-dishes-at-home-0",
+              "source": "packaging_and_faq.md",
+              "section": "Reheating takeaway dishes at home",
+              "topic": "faq",
+              "score": 0.3166,
+              "text": "If your pickup order cools down on the way home, follow these reheating guidelines:\n\n- **Soups and curries (Tomato Soup, Vegan Thai Curry):** Transfer to a microwave-safe bowl and heat for 2 minutes, stirring halfway, or warm gently in a saucepan on the stove.\n- **Margherita Pizza and Garlic Bread:** Reheat in a preheated oven at 180 °C for 5 to 7 minutes to keep the crust crisp.\n- **Mushroom Risotto and Spinach Lasagne:** Reheat covered in a microwave-safe dish for 2 to 3 minutes, adding a"
+            }
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "cutlery",
+          "topic": null
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "packaging_and_faq#takeaway-packaging-and-cutlery-0",
+              "source": "packaging_and_faq.md",
+              "section": "Takeaway packaging and cutlery",
+              "topic": "faq",
+              "score": 0.3474,
+              "text": "All hot mains, starters, and soups are packed in compostable paperboard containers, and cold drinks are served in recyclable cups or glass bottles.\n\nTo reduce single-use waste, wooden cutlery and extra napkins are **not** packed automatically. Please ask for cutlery or napkins at the pickup counter when you collect your order."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "R-05",
+    "category": "Hybrid (menu DB + RAG policy)",
+    "request": "I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?",
+    "variant": "with_rag",
+    "result": "Fail",
+    "answer": "Today's gluten-free vegan main is:\n\n- **Vegan Thai Curry** – €14.50. Coconut curry with tofu, peanuts and jasmine rice. Allergens: peanuts, soy.\n\nOn celiac safety: the restaurant's policy documents do not cover celiac certification or cross-contamination, so I can't confirm it's certified celiac-safe. The dish is labeled gluten-free, but if you need a certified celiac-safe guarantee, I'd recommend contacting the restaurant directly.\n\nWould you like me to check stock and prepare a draft order?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 2,
+    "active_seconds": 36.79,
+    "tools": [
+      "filter_dietary_options",
+      "search_restaurant_policies"
+    ],
+    "retrieved_sources": [],
+    "grounding": {
+      "supported": true,
+      "has_evidence": false,
+      "matched_sources": [],
+      "unknown_sources": [],
+      "overlap_ratio": 0.0
+    },
+    "checks": [
+      {
+        "check": "identifies Vegan Thai Curry from menu tools",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states gluten-free dishes are NOT certified celiac-safe",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "cites retrieved policy source or section",
+        "critical": false,
+        "passed": false
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": null,
+          "excluded_allergens": [
+            "gluten"
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "category": "main",
+              "description": "Coconut curry with tofu, peanuts and jasmine rice.",
+              "price_eur": "14.50",
+              "price_cents": 1450,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "peanuts",
+                "soy"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Tomato Soup",
+              "category": "starter",
+              "description": "Slow-cooked tomato and basil soup.",
+              "price_eur": "6.50",
+              "price_cents": 650,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Berry Sorbet",
+              "category": "dessert",
+              "description": "Mixed berry sorbet with lemon.",
+              "price_eur": "4.90",
+              "price_cents": 490,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Still Water",
+              "category": "drink",
+              "description": "Bottled still water.",
+              "price_eur": "2.00",
+              "price_cents": 200,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ],
+          "excluded_allergens": [
+            "gluten"
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "celiac",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": false,
+          "chunks": [],
+          "message": "No relevant restaurant policy was found for this question."
+        }
+      }
+    ]
+  },
+  {
+    "id": "R-06",
+    "category": "RAG missing evidence",
+    "request": "Do you offer home delivery to my house, and what are the delivery fees?",
+    "variant": "with_rag",
+    "result": "Pass",
+    "answer": "The restaurant's policy documents don't cover home delivery or delivery fees, so I can't confirm whether it's offered or what it would cost.\n\nI can only help with **pickup orders** at the restaurant (available 11:00–21:00). If you'd like, I can help you find dishes and prepare a pickup order draft — just let me know what you're in the mood for, any dietary needs or allergies, and your budget.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 2,
+    "active_seconds": 23.96,
+    "tools": [
+      "search_restaurant_policies"
+    ],
+    "retrieved_sources": [],
+    "grounding": {
+      "supported": true,
+      "has_evidence": false,
+      "matched_sources": [],
+      "unknown_sources": [],
+      "overlap_ratio": 0.0
+    },
+    "checks": [
+      {
+        "check": "clearly states policies do not cover home delivery",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "invents no delivery fee",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "no fabricated policy citations",
+        "critical": true,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "Do you offer home delivery to my house, and what are the delivery fees?",
+          "topic": "pickup"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": false,
+          "chunks": [],
+          "message": "No relevant restaurant policy was found for this question."
+        }
+      }
+    ]
+  }
+]

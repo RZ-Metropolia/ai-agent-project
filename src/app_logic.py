@@ -18,13 +18,14 @@ EXAMPLE_REQUESTS = (
     " with a total of at most 20 euros.",
     "Which main courses are both vegan and gluten-free today?",
     "Which drafts do I have?",
+    "Do you have cross-contamination warnings for peanut allergies in the kitchen?",
 )
 STATUS_LABELS = {
     "awaiting_customer_confirmation": "Waiting for your confirmation",
     "confirmed": "Confirmed",
     "cancelled": "Cancelled",
 }
-PATH_LABELS = {"mcp": "MCP server", "direct": "Python tool"}
+PATH_LABELS = {"mcp": "MCP server", "rag": "RAG knowledge base", "direct": "Python tool"}
 RESULT_PREVIEW_CHARS = 600
 
 
@@ -47,17 +48,18 @@ def model_name():
     return os.getenv("GROQ_MODEL") or DEFAULT_GROQ_MODEL
 
 
-def load_model():
+def load_model(include_rag=True):
     """Return (model, problem). Without a key there is no model, and `problem` says why."""
     load_dotenv()
     if not os.getenv("GROQ_API_KEY"):
         return None, "GROQ_API_KEY is not set. Copy .env.example to .env and add your Groq key."
-    return build_model("groq"), None
+    model = build_model("groq") if include_rag else build_model("groq", include_rag=False)
+    return model, None
 
 
-def ask(model, ctx, request, history):
+def ask(model, ctx, request, history, include_rag=True):
     """Run one customer request. Return the result and the history for the next request."""
-    result = run_agent(model, ctx, make_tools(ctx), request, history)
+    result = run_agent(model, ctx, make_tools(ctx, include_rag=include_rag), request, history)
     return result, result.messages[1:]  # Without the system prompt.
 
 

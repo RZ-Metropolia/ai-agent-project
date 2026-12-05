@@ -230,7 +230,56 @@ Line prices are the prices when the draft was made. A session sees and changes o
 | `mcp_tool_error` | MCP client | The MCP server refused the call, for example wrong argument types or an unknown tool. |
 | `mcp_bad_response` | MCP client | The MCP server returned something that is not a tool result. |
 
-The agent's trace marks each call with `path`: `direct` or `mcp`.
+The agent's trace marks each call with `path`: `direct`, `mcp`, or `rag`.
+
+## Sprint 3: RAG policy search tool
+
+`ToolContext` has three additional fields with defaults, all hidden from the model:
+
+- `knowledge_dir`: directory containing the restaurant's Markdown policy files (`data/knowledge/`).
+- `rag_index_path`: path to the saved TF-IDF JSON vector index (`data/rag_index.json`).
+- `rag_min_score`: minimum cosine similarity required to return a chunk (default `0.12`).
+
+### `search_restaurant_policies(ctx, query, top_k=3, topic=None)`
+
+Implemented in `src/rag/tool.py` using the TF-IDF pipeline in `src/rag/pipeline.py`. Searches written restaurant policies (cross-contamination, pickup rules, substitutions, packaging, reheating, FAQs). It never replaces SQLite or the inventory API for prices, ingredients, allergens, or stock.
+
+- `query`: non-empty string.
+- `top_k`: integer from `1` to `5` (default `3`).
+- `topic`: optional filter, one of `allergens`, `pickup`, `kitchen`, `faq`.
+
+```json
+{
+  "ok": true,
+  "has_evidence": true,
+  "chunks": [
+    {
+      "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-0",
+      "source": "allergen_and_cross_contamination.md",
+      "section": "Shared kitchen and cross-contamination",
+      "topic": "allergens",
+      "score": 0.2541,
+      "text": "All dishes are prepared in one shared restaurant kitchen..."
+    }
+  ]
+}
+```
+
+When no chunk passes `rag_min_score`:
+
+```json
+{
+  "ok": true,
+  "has_evidence": false,
+  "chunks": [],
+  "message": "No relevant restaurant policy was found for this question."
+}
+```
+
+| Code | Returned by | Meaning |
+|---|---|---|
+| `unknown_topic` | `search_restaurant_policies` | Unknown policy topic filter. Has `allowed`. |
+| `rag_unavailable` | `search_restaurant_policies` | The knowledge directory or index could not be read (fail closed). |
 
 ## Mock inventory API
 

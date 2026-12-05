@@ -8,6 +8,7 @@ A tool-using AI assistant for restaurant pickup orders. A customer writes a requ
 |---|---|
 | **Sprint 1 baseline** | A Qwen agent with six Python tools, a SQLite menu database, and a mock inventory REST API. It runs in a command-line chat and a Colab notebook, with Groq or a local Qwen model. |
 | **Sprint 2 increment** | A Streamlit page with a chat and a cart. An MCP server with three order tools, and an MCP client inside the assistant. Customer sessions, confirm and cancel for drafts, a corrective retry for refused Groq tool calls, more unit tests, and a new evaluation. |
+| **Sprint 3 increment (in progress)** | A lightweight TF-IDF RAG pipeline (`src/rag/`) over restaurant policy documents (`data/knowledge/`), exposed as `search_restaurant_policies` with source citations, missing-evidence handling, and with/without RAG toggles in Streamlit, CLI, and the evaluation runner. |
 
 See [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md), [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md), and [docs/SPRINT_2_BACKLOG.md](docs/SPRINT_2_BACKLOG.md).
 
@@ -18,12 +19,14 @@ Streamlit page (app.py)  /  CLI  /  Colab notebook
         |
    Agent loop (src/agent.py)  <->  Qwen (Groq, or local in Colab)
         |
-   Executor (src/agent_tools.py): only the 8 known tools, checked arguments
+   Executor (src/agent_tools.py): only the 9 known tools, checked arguments
         |
         +-- 6 direct Python tools (src/tools.py) --> SQLite, inventory REST API
         |
         +-- 2 MCP tools --> MCP client (src/mcp_client) --stdio--> MCP server (src/mcp_server)
-                                                                     --> src/orders.py --> SQLite, inventory REST API
+        |                                                            --> src/orders.py --> SQLite, inventory REST API
+        |
+        +-- 1 RAG tool (src/rag/) --> TF-IDF index (data/rag_index.json) <-- data/knowledge/*.md
 ```
 
 The Confirm and Cancel buttons on the page also call the MCP server through the MCP client.
@@ -49,6 +52,8 @@ The Streamlit page uses Groq mode. Both modes use the same loop, tools, and exec
 | `src/orders.py` | The draft rules: list, confirm, cancel. |
 | `src/mcp_server/` | The MCP server. It exposes `list_drafts`, `cancel_draft`, and `confirm_draft`. |
 | `src/mcp_client/` | The MCP client. It starts the server over stdio and calls its tools. |
+| `src/rag/` | Lightweight TF-IDF RAG pipeline and `search_restaurant_policies` tool. Notes: [docs/RAG_NOTES.md](docs/RAG_NOTES.md). |
+| `data/knowledge/` | Synthetic restaurant policy Markdown documents indexed by RAG. |
 | `src/local_model.py` | Local Qwen3.5-4B and the parser for its XML tool calls. |
 | `src/cli.py` | Command-line chat. |
 | `src/evaluation.py` | The evaluation runner for scenarios E-01 to E-11. |
@@ -106,7 +111,11 @@ The model has no tool to confirm a draft, so only the customer can confirm.
 
 ```bash
 python -m src.cli --trace          # command-line chat; --trace shows each tool call
+python -m src.cli --trace --no-rag # run without the RAG policy tool (baseline comparison)
+python -m src.rag                  # rebuild data/rag_index.json from data/knowledge/
 ```
+
+In Streamlit (`streamlit run app.py`), use the **Use policy knowledge base (RAG)** toggle in the sidebar to compare answers with and without RAG. The index `data/rag_index.json` is built automatically on first start and rebuilt whenever any Markdown file in `data/knowledge/` changes.
 
 For Colab: open `notebooks/demo.ipynb`, add `GROQ_API_KEY` as a Colab secret, and select **Runtime → Change runtime type → T4 GPU** for local mode. Run the cells one at a time.
 

@@ -1,0 +1,63 @@
+# Sprint 3 Backlog — Restaurant Order Agent
+
+## Sprint Goal
+
+**"Extend the Restaurant Order Agent with three integrated AI capabilities—RAG over restaurant policy documents, a multi-agent workflow, and a fine-tuned Qwen model—while preserving all Sprint 1–2 functionality and evaluating every addition with paired comparisons and unit tests."**
+
+- **Sprint:** 3 (2026-11-19 to `[check: confirm Sprint 3 end date]`; current progress snapshot: 2026-12-05)
+
+## Roles
+
+- Zongru Li (Z)
+- Rui Zhao (R)
+- Juyin Tang (J)
+
+> `[check: confirm Sprint 3 role rotation and per-task target due dates at Sprint Planning]`
+
+| Role | Person | Planned focus in Sprint 3 |
+|---|---|---|
+| Product Owner | Z | Prioritize Sprint 3 PBIs (RAG, Multi-Agent, Fine-Tuning, PBI-22), define pre-run comparison criteria, and validate acceptance evidence before marking items Done. |
+| Scrum Master | J | Track task due dates (Sprint 2 retrospective action), manage Groq's updated free-tier rate limit (10 RPM / 100 RPD), and coordinate final integration and review readiness. |
+| Developers | Z, R, J | All three implement modules, paired comparisons, unit tests, and documentation (see owners below). |
+
+### Sprint 2 Retrospective Improvement Applied
+
+At the Sprint 2 Retrospective, the team agreed to assign each task an **owner**, an **estimate**, and a **target due date**, and merge items incrementally instead of concentrating work on the last day of the sprint. RAG (PBI-13) has been implemented, unit-tested, and live-compared first as an independent vertical slice.
+
+## Selected items and tasks
+
+| Product Backlog item | Implementation tasks | Owner(s) | Estimate | Target date | Status | Acceptance evidence |
+|---|---|---|---|---|---|---|
+| Sprint 1–2 baseline | Preserve all 6 direct tools, SQLite DB, mock inventory API, MCP server/client, and Streamlit page; re-run unit tests and E-01–E-11 regression evaluation | Z, R, J | — | End of sprint | **In progress** | All 239 Sprint 1–2 unit tests still pass inside the 260-test suite (`docs/test_results/sprint3_unit_tests.txt`). Final live Groq regression run of E-01–E-11 scheduled once Multi-Agent is merged to conserve Groq's 100 RPD quota. |
+| **PBI-13 (RAG)** | Author 4 synthetic policy docs (`data/knowledge/`); build TF-IDF chunker/indexer/retriever + `search_restaurant_policies` tool (`src/rag/`); integrate with agent, CLI (`--no-rag`), and Streamlit sidebar toggle; write `docs/RAG_NOTES.md` and `tests/test_rag.py` | `[check: owner]` | 5 SP | 2026-12-05 | **Done** | `data/knowledge/*.md`, `data/rag_index.json`, `src/rag/`, `docs/RAG_NOTES.md`, `docs/CONTRACT.md`, `README.md`; 21 new unit tests pass (`tests/test_rag.py`, `test_agent.py`, `test_app.py`). |
+| **PBI-13 (Comparison 1)** | Run paired **Without RAG vs. With RAG** evaluation live on Groq (`qwen/qwen3.8-27b`, paced at ≥7.0 s/call) on 6 shared policy/hybrid/missing-evidence inputs; save raw traces and write comparison analysis | `[check: owner]` | 2 SP | 2026-12-05 | **Done** | `src/rag_comparison.py`; `docs/eval_results/rag_comparison_groq_2026-12-05_1932.json`; `docs/SPRINT_3_COMPARISON.md` (Without RAG: 1 Pass, 1 Partial, 4 Fail; With RAG: 3 Pass, 2 Partial, 1 Fail; 0 fabricated citations). |
+| **PBI-16 (Multi-Agent System)** | Design and implement at least 2 cooperating agents with distinct roles/tools (e.g., Menu & Policy Discovery, Safety/Allergen Validator, Order Assembly), coordination trace, and preserved single-agent baseline; integrate mode switch in CLI/Streamlit; add unit tests (`tests/test_multi_agent.py`) | `[check: owner]` | 8 SP | `[check: date]` | **To do** | Pending implementation and unit tests. |
+| **PBI-16 (Comparison 2)** | Run paired **Single Agent vs. Multi-Agent** evaluation on 6–10 shared inputs with pre-defined criteria; record traces, latency/API calls, and trade-offs in `docs/SPRINT_3_COMPARISON.md` | `[check: owner]` | 2 SP | `[check: date]` | **To do** | Pending PBI-16 implementation. |
+| **PBI-17 (Qwen Fine-Tuning)** | Build/document structured order-extraction dataset with separate train/validation/held-out test splits; run LoRA fine-tuning on Qwen in Colab (reproducible script/notebook + saved adapter reference); integrate real fine-tuned inference into the product workflow; add unit tests | `[check: owner]` | 8 SP | `[check: date]` | **To do** | Pending dataset, training run, adapter artifact, and workflow integration. |
+| **PBI-17 (Comparison 3)** | Run paired **Base Qwen vs. Fine-Tuned Qwen** evaluation on the held-out test set (6–10+ shared inputs) with pre-defined metrics; record results and error analysis in `docs/SPRINT_3_COMPARISON.md` | `[check: owner]` | 2 SP | `[check: date]` | **To do** | Pending PBI-17 training and inference integration. |
+| **PBI-22 (Carry-over)** | Decide E-03 (mention second allergen `soy`) and E-05 (suggest nearest dish `Berry Sorbet`) answer criteria; update prompt or check accordingly | Z | 1 SP | `[check: date]` | **To do** | Carried over from Sprint 2; decision still open. |
+| **Sprint 3 Unit Tests** | Extend unit tests for RAG, Multi-Agent, and Fine-Tuning helpers; save full test output in `docs/test_results/sprint3_unit_tests.txt` and document in `docs/SPRINT_3_UNIT_TESTS.md` | Z, R, J | 3 SP | End of sprint | **In progress** | RAG tests done: **260 tests ran, 260 passed, 0 failed** (`docs/SPRINT_3_UNIT_TESTS.md`, `docs/test_results/sprint3_unit_tests.txt`). Multi-agent and fine-tuning tests still to be added. |
+| **Sprint 3 Evaluation** | Run full end-to-end assistant evaluation (Sprint 1–2 regression E-01–E-11 + RAG E-12–E-13 + Multi-Agent + Fine-Tuned + Streamlit manual check G-02) and document in `docs/SPRINT_3_EVALUATION.md` | J (with Z, R) | 3 SP | End of sprint | **In progress** | `docs/SPRINT_3_EVALUATION.md` initialized with live RAG results (E-12/R-01, E-13/R-06, R-01–R-06) and offline checks. Full live E-01–E-11 regression, multi-agent, fine-tuned, and browser G-02 runs pending. |
+| **Scrum & Submission Docs** | Update `PRODUCT_VISION.md`, `PRODUCT_BACKLOG.md`, `README.md`, `docs/CONTRACT.md` (approve draft status); write `SPRINT_3_REVIEW.md` (with Retrospective) and Sprint 3 Jigsaw presentation slides | Z, R, J | 2 SP | End of sprint | **In progress** | `README.md`, `docs/CONTRACT.md`, `docs/RAG_NOTES.md`, `docs/SPRINT_3_COMPARISON.md`, `docs/SPRINT_3_BACKLOG.md`, `docs/SPRINT_3_EVALUATION.md`, and `docs/SPRINT_3_UNIT_TESTS.md` updated for RAG. Vision, Product Backlog, Review/Retrospective, and Jigsaw slides pending completion of PBI-16 and PBI-17. |
+
+## Definition of Done
+
+An item is Done when:
+
+1. It runs reproducibly from the `README.md` instructions.
+2. It meets its acceptance criteria in `PRODUCT_BACKLOG.md` and Sprint 3 course requirements.
+3. It is integrated into the same Restaurant Order Agent product (not a disconnected standalone demo).
+4. It has recorded evidence named in this file: unit tests, evaluation traces, and (for RAG, Multi-Agent, Fine-Tuning) a paired comparison with pre-defined criteria.
+5. Sprint 1–2 scenarios still work, or any regression is explicitly recorded and explained.
+6. No credentials, API keys, or personal/restricted data are committed to the repository.
+
+## Risks and blockers
+
+| Risk or blocker | Status | Mitigation / plan |
+|---|---|---|
+| **Groq free-tier rate limit tightened (10 RPM, 100 RPD per model) + 1000-token output cap** | Active | Keep `GROQ_MAX_TOKENS=800`, pace live evaluation/comparison scripts (`--min-interval 7.0` in `src/rag_comparison.py`), and batch final E-01–E-13 regression runs once Multi-Agent is complete so daily quota (100 RPD) is not exhausted prematurely. |
+| **TF-IDF retrieval misses on 1-word queries** | Observed in R-05 (`"celiac"`) | Documented honestly in `SPRINT_3_COMPARISON.md` and `RAG_NOTES.md`. Assistant failed safely (did not invent celiac safety). Consider encouraging descriptive queries in prompt or testing hybrid retrieval if needed. |
+| **Multi-agent token/request multiplication on Groq** | Planned risk | Each extra agent turn costs additional Groq API calls under the 10 RPM / 100 RPD cap. Keep the multi-agent topology lean (e.g., 2–3 focused steps, compact structured handoffs) and share the rate limiter from `src/rag_comparison.py`. |
+| **Colab GPU availability for Qwen LoRA fine-tuning** | Planned risk | Use a small Qwen base model (e.g., `Qwen2.5-1.5B-Instruct` or `Qwen3.5-4B` with 4-bit QLoRA) on a free Colab T4 GPU, save the adapter cleanly (Hugging Face Hub or repo/release link), and record exact notebook/script steps early. |
+| **PBI-21 corrective retry still unobserved in real Groq runs** | Open from Sprint 2 | Continue logging `model_retries` in all Sprint 3 evaluation JSON files; keep PBI-21 marked Partial until observed live. |
+| **`docs/CONTRACT.md` review sign-off** | Open from Sprint 2 | Rui Zhao to review and approve `docs/CONTRACT.md` (now updated with `search_restaurant_policies`, and to be updated again for multi-agent/fine-tuning if schemas change). |

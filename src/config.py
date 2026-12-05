@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from src.db import DB_PATH
 from src.inventory_client import InventoryClient
+from src.rag.pipeline import DEFAULT_INDEX_PATH, DEFAULT_KNOWLEDGE_DIR, DEFAULT_MIN_SCORE
 
 DEFAULT_INVENTORY_API_URL = "http://127.0.0.1:8000"
 DEFAULT_INVENTORY_TIMEOUT_SECONDS = 2.0
@@ -30,6 +31,9 @@ class ToolContext:
     pickup_close: time = PICKUP_CLOSE
     session_id: str = "default"  # Drafts belong to one customer session.
     order_service_command: tuple = ()  # Command that starts the MCP server. Empty: the default.
+    knowledge_dir: Path = DEFAULT_KNOWLEDGE_DIR  # Markdown files for the RAG policy knowledge base.
+    rag_index_path: Path = DEFAULT_INDEX_PATH  # Saved TF-IDF vector index for RAG.
+    rag_min_score: float = DEFAULT_MIN_SCORE  # Minimum cosine similarity for a relevant RAG chunk.
 
 
 def inventory_api_url():
@@ -53,4 +57,6 @@ def load_context():
             date.fromisoformat(service_date) if service_date else datetime.now(timezone).date()
         ),
         timezone=timezone,
+        knowledge_dir=Path(os.getenv("RAG_KNOWLEDGE_DIR") or DEFAULT_KNOWLEDGE_DIR),
+        rag_index_path=Path(os.getenv("RAG_INDEX_PATH") or DEFAULT_INDEX_PATH),
     )

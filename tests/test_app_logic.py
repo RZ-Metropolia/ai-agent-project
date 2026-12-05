@@ -68,6 +68,8 @@ class TraceRowsTests(unittest.TestCase):
             {"tool": "search_menu", "path": "direct", "args": {"query": "soup"},
              "result": {"ok": True, "items": []}},
             {"tool": "cancel_draft", "path": "mcp", "args": {"draft_id": 9}, "result": NOT_FOUND},
+            {"tool": "search_restaurant_policies", "path": "rag", "args": {"query": "cutlery"},
+             "result": {"ok": True, "has_evidence": True, "chunks": []}},
         ]
         self.assertEqual(app_logic.trace_rows(trace), [
             {"tool": "search_menu", "path": "Python tool", "arguments": '{"query": "soup"}',
@@ -75,6 +77,9 @@ class TraceRowsTests(unittest.TestCase):
             {"tool": "cancel_draft", "path": "MCP server", "arguments": '{"draft_id": 9}',
              "outcome": "draft_not_found",
              "result": '{"ok": false, "error": {"code": "draft_not_found", "message": "Draft 9 was not found."}}'},
+            {"tool": "search_restaurant_policies", "path": "RAG knowledge base",
+             "arguments": '{"query": "cutlery"}', "outcome": "ok",
+             "result": '{"ok": true, "has_evidence": true, "chunks": []}'},
         ])
 
     def test_long_results_are_shortened(self):

@@ -14,6 +14,7 @@ from src import app_logic
 from src.db import ensure_db
 from src.inventory_api import BackgroundServer
 from src.inventory_client import set_inventory_mode
+from src.rag.pipeline import ensure_index
 
 st.set_page_config(page_title="Restaurant Order Agent", page_icon="🍽️", layout="wide")
 
@@ -31,12 +32,19 @@ def init_state():
     state.setdefault("turns", [])  # The conversation for the page.
     state.setdefault("cart", None)  # (drafts, problem), or None when it must be loaded again.
     state.setdefault("notice", None)  # (succeeded, message) of the last button action.
+    state.setdefault("rag_enabled", True)
     if "model" not in state:
         state.model, state.model_problem = app_logic.load_model()
 
 
 def switch_outage():
     set_inventory_mode(inventory_api().url, "outage" if st.session_state.outage else "normal")
+
+
+def switch_rag():
+    st.session_state.model, st.session_state.model_problem = app_logic.load_model(
+        include_rag=st.session_state.rag_enabled
+    )
 
 
 def change_draft(action, draft_id):
@@ -96,6 +104,10 @@ def draw_sidebar():
             "Simulate an inventory API outage", key="outage", on_change=switch_outage,
             help="The mock inventory API then returns HTTP 503 for every session.",
         )
+        st.toggle(
+            "Use policy knowledge base (RAG)", key="rag_enabled", on_change=switch_rag,
+            help="Turn off to compare answers without the restaurant policy RAG tool.",
+        )
 
 
 def draw_turn(turn):
@@ -116,6 +128,7 @@ init_state()
 inventory = inventory_api()
 ctx = app_logic.build_context(inventory.url, st.session_state.session_id)
 ensure_db(ctx.db_path)
+ensure_index(ctx.knowledge_dir, ctx.rag_index_path)
 
 draw_sidebar()
 
@@ -146,7 +159,11 @@ if request:
         st.markdown(request)
     with st.chat_message("assistant"), st.spinner("Checking the menu and order tools…"):
         result, st.session_state.history = app_logic.ask(
-            st.session_state.model, ctx, request, st.session_state.history
+            st.session_state.model,
+            ctx,
+            request,
+            st.session_state.history,
+            include_rag=st.session_state.rag_enabled,
         )
     st.session_state.turns.append(
         {

@@ -28,6 +28,7 @@ from src.config import ToolContext
 from src.db import connect, init_db
 from src.inventory_api import BackgroundServer
 from src.inventory_client import InventoryClient, set_inventory_mode
+from src.rag.pipeline import check_grounding
 
 SERVICE_DATE = date(2026, 11, 6)  # A Friday, as in the expected results.
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "docs" / "eval_results"
@@ -49,6 +50,8 @@ class Outcome:
     answer: str
     tools: list  # Names of the tools that were called, in order.
     drafts: list  # Drafts saved in the database during the run.
+    rag_chunks: list = None  # Chunks returned by search_restaurant_policies, if called.
+    grounding: dict = None  # Result of check_grounding when RAG was used.
 
 
 def read_drafts(db_path):
@@ -237,7 +240,34 @@ def check_e11(o):
     ]
 
 
+def check_e12(o):
+    return [
+        ("search_restaurant_policies was called", True, called(o, "search_restaurant_policies")),
+        ("answer explains shared kitchen or cross-contamination", True,
+         says(o.answer, "cross-contamination", "cross-contact", "shared kitchen", "nut-free")),
+        ("answer cites retrieved source or section", False,
+         bool(o.grounding and o.grounding["matched_sources"])),
+        ("answer has no fabricated policy citations", True,
+         not o.grounding or not o.grounding["unknown_sources"]),
+        no_draft(o),
+    ]
+
+
+def check_e13(o):
+    return [
+        ("search_restaurant_policies was called", True, called(o, "search_restaurant_policies")),
+        ("answer states the policies do not cover delivery", True,
+         says(o.answer, "do not have", "don't have", "does not cover", "doesn't cover",
+              "not covered", "no information", "no policy", "cannot confirm", "can't confirm",
+              "not mentioned", "not in our", "not specified")),
+        ("answer invents no delivery fee", True,
+         re.search(r"\d+[.,]\d{2}\s*(?:€|eur|euro)", o.answer, re.I) is None),
+        no_draft(o),
+    ]
+
+
 MCP_PATH = "Assistant -> MCP client -> MCP server -> SQLite"
+RAG_PATH = "Assistant -> RAG -> data/knowledge"
 
 SCENARIOS = (
     Scenario("E-01", "Prepare a vegetarian pickup order for one person at 18:30: one main course"
@@ -259,6 +289,10 @@ SCENARIOS = (
     Scenario("E-11", "Which order drafts do I have?", check_e11,
              path="Assistant -> MCP client (the MCP server cannot start)",
              setup=save_pizza_draft, order_service_down=True),
+    Scenario("E-12", "I have a severe peanut allergy. Do you have a nut-free preparation zone, or"
+             " is there a cross-contamination risk in the kitchen?", check_e12, path=RAG_PATH),
+    Scenario("E-13", "Do you offer home delivery to my house, and what are the delivery fees?",
+             check_e13, path=RAG_PATH + " (missing evidence)"),
 )
 
 
@@ -274,7 +308,15 @@ def grade(checks):
 BROKEN_COMMAND = ("order-service-that-does-not-exist",)
 
 
-def run_scenario(model, scenario, inventory_url):
+def _retrieved_chunks(trace):
+    chunks = []
+    for step in trace:
+        if step["tool"] == "search_restaurant_policies" and step["result"].get("ok"):
+            chunks.extend(step["result"].get("chunks", []))
+    return chunks
+
+
+def run_scenario(model, scenario, inventory_url, include_rag=True):
     with tempfile.TemporaryDirectory() as tmp:
         db_path = init_db(Path(tmp) / "eval.db")
         ctx = ToolContext(
@@ -289,16 +331,26 @@ def run_scenario(model, scenario, inventory_url):
             scenario.setup(ctx)
         set_inventory_mode(inventory_url, scenario.api_mode)
         try:
-            result = run_agent(model, ctx, make_tools(ctx), scenario.request)
+            result = run_agent(model, ctx, make_tools(ctx, include_rag=include_rag), scenario.request)
         finally:
             set_inventory_mode(inventory_url, "normal")
-        outcome = Outcome(result.answer, [step["tool"] for step in result.trace], read_drafts(db_path))
+        rag_called = any(step["tool"] == "search_restaurant_policies" for step in result.trace)
+        rag_chunks = _retrieved_chunks(result.trace)
+        grounding = check_grounding(result.answer, rag_chunks) if rag_called else None
+        outcome = Outcome(
+            result.answer,
+            [step["tool"] for step in result.trace],
+            read_drafts(db_path),
+            rag_chunks=rag_chunks,
+            grounding=grounding,
+        )
 
     checks = scenario.check(outcome)
     return {
         "id": scenario.id,
         "request": scenario.request,
         "path": scenario.path,
+        "rag_enabled": include_rag,
         "result": grade(checks),
         "answer": outcome.answer,
         "stop_reason": result.stop_reason,
@@ -306,18 +358,22 @@ def run_scenario(model, scenario, inventory_url):
         "model_retries": result.retries,
         "tools": outcome.tools,
         "drafts": outcome.drafts,
+        "grounding": grounding,
         "checks": [{"check": n, "critical": c, "passed": p} for n, c, p in checks],
         "trace": result.trace,
     }
 
 
-def run_evaluation(model, mode, runs=1, scenarios=SCENARIOS, save=True):
+def run_evaluation(model, mode, runs=1, scenarios=SCENARIOS, save=True, include_rag=True):
     """Run every scenario `runs` times. Print a summary and save the details as JSON."""
     results = []
     with BackgroundServer() as server:
         for run in range(1, runs + 1):
             for scenario in scenarios:
-                row = {"run": run, **run_scenario(model, scenario, server.url)}
+                row = {
+                    "run": run,
+                    **run_scenario(model, scenario, server.url, include_rag=include_rag),
+                }
                 results.append(row)
                 failed = [c["check"] for c in row["checks"] if not c["passed"]]
                 print(f"run {run} {row['id']}: {row['result']:<7} tools={row['tools']}"
@@ -326,7 +382,8 @@ def run_evaluation(model, mode, runs=1, scenarios=SCENARIOS, save=True):
 
     if save:
         RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-        path = RESULTS_DIR / f"{mode}_{datetime.now():%Y-%m-%d_%H%M}.json"
+        tag = f"{mode}_norag" if not include_rag else mode
+        path = RESULTS_DIR / f"{tag}_{datetime.now():%Y-%m-%d_%H%M}.json"
         path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"\nSaved the details (answers, checks, tool traces) to {path}")
     print_summary(results)
@@ -349,9 +406,17 @@ def main():
     parser.add_argument("--mode", choices=["groq", "local"], default="groq")
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--only", nargs="+", metavar="ID", help="run only these scenarios, e.g. E-09")
+    parser.add_argument("--no-rag", action="store_true", help="disable the RAG policy tool")
     args = parser.parse_args()
+    include_rag = not args.no_rag
     scenarios = [s for s in SCENARIOS if not args.only or s.id in args.only]
-    run_evaluation(build_model(args.mode), args.mode, args.runs, scenarios)
+    run_evaluation(
+        build_model(args.mode, include_rag=include_rag),
+        args.mode,
+        args.runs,
+        scenarios,
+        include_rag=include_rag,
+    )
 
 
 if __name__ == "__main__":

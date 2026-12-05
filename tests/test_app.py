@@ -134,6 +134,23 @@ class AppTests(unittest.TestCase):
         self.assertIn("Please try again", page.chat_message[1].markdown[0].value)
         self.assertIn("no network", page.chat_message[1].caption[0].value)
 
+    def test_rag_policy_question_shows_rag_path_in_tool_calls(self):
+        page = self.open_page(
+            call("search_restaurant_policies", {"query": "peanut cross contamination"}),
+            answer("All dishes are made in one shared kitchen (allergen_and_cross_contamination.md)."),
+        )
+        self.ask(page, "Do you have a nut-free zone?")
+        self.assertEqual(page.expander[0].label, "Tool calls (1)")
+        self.assertIn("search_restaurant_policies", page.expander[0].markdown[0].value)
+        self.assertIn("RAG knowledge base", page.expander[0].markdown[0].value)
+
+    def test_rag_toggle_reloads_model_without_rag(self):
+        page = self.open_page()
+        with patch("src.app_logic.load_model", return_value=(ScriptedModel(), None)) as loader:
+            page.sidebar.toggle[1].set_value(False).run()
+            self.assertFalse(page.exception, page.exception)
+        loader.assert_called_once_with(include_rag=False)
+
     def test_missing_key_shows_what_to_do_and_no_chat(self):
         page = self.open_page(problem="GROQ_API_KEY is not set.")
         self.assertEqual(page.error[0].value, "GROQ_API_KEY is not set.")
