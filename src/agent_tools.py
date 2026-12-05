@@ -155,13 +155,15 @@ def tool_path(name):
     return "direct"
 
 
-def make_tools(ctx, include_rag=True):
+def make_tools(ctx, include_rag=True, tool_names=None):
     """Return {tool name: LangChain tool} with `ctx` bound to each function.
 
     To build a model, only the schemas matter, so `ctx` can be None there.
     Set `include_rag=False` to run the baseline without the RAG policy tool.
+    Pass `tool_names` (a collection of names) to restrict the returned tools for a specialist agent.
     """
     specs = TOOL_SPECS + (RAG_TOOL_SPECS if include_rag else ())
+    allowed = set(tool_names) if tool_names is not None else None
     return {
         func.__name__: StructuredTool.from_function(
             func=partial(func, ctx),
@@ -170,6 +172,7 @@ def make_tools(ctx, include_rag=True):
             args_schema=schema,
         )
         for func, schema, description in specs
+        if allowed is None or func.__name__ in allowed
     }
 
 

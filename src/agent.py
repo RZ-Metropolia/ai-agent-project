@@ -70,6 +70,7 @@ class AgentResult:
     stop_reason: str = "answer"  # answer, round_limit, tool_limit, or model_error.
     retries: int = 0  # Model calls that were tried again.
     error: str = ""  # Technical details of a model error. Not shown to the customer.
+    agent_steps: list = field(default_factory=list)  # Multi-agent coordination trace (empty for single-agent).
 
 
 def strip_thinking(text):
@@ -82,11 +83,20 @@ def is_tool_call_error(exc):
     return "tool_use_failed" in str(exc)
 
 
-def run_agent(model, ctx, tool_map, request, history=None):
-    """Answer one customer request. `history` is the earlier conversation, without the system prompt."""
-    include_rag = "search_restaurant_policies" in tool_map
+def run_tool_loop(
+    model,
+    tool_map,
+    system_text,
+    request,
+    history=None,
+    *,
+    max_rounds=MAX_ROUNDS,
+    max_tool_calls=MAX_TOOL_CALLS,
+    agent_name=None,
+):
+    """Run one bounded tool-calling loop with retries and safe error handling."""
     messages = [
-        SystemMessage(system_prompt(ctx, include_rag=include_rag)),
+        SystemMessage(system_text),
         *(history or []),
         HumanMessage(request),
     ]
@@ -97,7 +107,7 @@ def run_agent(model, ctx, tool_map, request, history=None):
     def stop(answer, reason, error=""):
         return AgentResult(answer, trace, messages, reason, retries, error)
 
-    for _ in range(MAX_ROUNDS):
+    for _ in range(max_rounds):
         for attempt in range(MODEL_RETRIES + 1):
             try:
                 # The note is not kept in the conversation.
@@ -118,25 +128,38 @@ def run_agent(model, ctx, tool_map, request, history=None):
         if not reply.tool_calls:
             return stop(strip_thinking(reply.content), "answer")
 
-        if len(trace) + len(reply.tool_calls) > MAX_TOOL_CALLS:
+        if len(trace) + len(reply.tool_calls) > max_tool_calls:
             messages.pop()  # Keep the history valid: every tool call needs a tool result.
             return stop("Sorry, this request needed too many steps. Please ask again.", "tool_limit")
         for call in reply.tool_calls:
             result = execute_tool(tool_map, call["name"], call["args"])
-            trace.append(
-                {
-                    "tool": call["name"],
-                    "path": tool_path(call["name"]),
-                    "args": call["args"],
-                    "result": result,
-                }
-            )
+            step = {
+                "tool": call["name"],
+                "path": tool_path(call["name"]),
+                "args": call["args"],
+                "result": result,
+            }
+            if agent_name:
+                step["agent"] = agent_name
+            trace.append(step)
             messages.append(ToolMessage(json.dumps(result), tool_call_id=call["id"]))
 
     return stop("Sorry, I could not finish this request. Please ask again.", "round_limit")
 
 
-def groq_model(model_name=None, include_rag=True):
+def run_agent(model, ctx, tool_map, request, history=None):
+    """Answer one customer request. `history` is the earlier conversation, without the system prompt."""
+    include_rag = "search_restaurant_policies" in tool_map
+    return run_tool_loop(
+        model,
+        tool_map,
+        system_prompt(ctx, include_rag=include_rag),
+        request,
+        history=history,
+    )
+
+
+def groq_model(model_name=None, include_rag=True, tool_names=None):
     """Qwen on Groq. Needs GROQ_API_KEY in the environment or in .env."""
     from langchain_groq import ChatGroq
 
@@ -147,24 +170,31 @@ def groq_model(model_name=None, include_rag=True):
         max_tokens=int(os.getenv("GROQ_MAX_TOKENS") or DEFAULT_GROQ_MAX_TOKENS),
         max_retries=4,  # Waits and tries again when the per-minute token limit is reached.
     )
-    return llm.bind_tools(list(make_tools(None, include_rag=include_rag).values()))
+    return llm.bind_tools(
+        list(make_tools(None, include_rag=include_rag, tool_names=tool_names).values())
+    )
 
 
-def build_model(mode, include_rag=True):
+def build_model(mode, include_rag=True, tool_names=None):
     """Return a model for 'groq' or 'local'. Both have invoke(messages) -> AIMessage."""
     if mode == "groq":
-        return groq_model(include_rag=include_rag)
+        return groq_model(include_rag=include_rag, tool_names=tool_names)
     if mode == "local":
         from src.local_model import LocalQwen
 
-        return LocalQwen(include_rag=include_rag)
+        return LocalQwen(include_rag=include_rag, tool_names=tool_names)
     raise ValueError(f"Unknown mode: {mode}")
 
 
 def print_trace(result):
     if result.error:
         print(f"  Model error: {result.error[:300]}")
+    for step in getattr(result, "agent_steps", ()):
+        tools = f" tools={step['tools_used']}" if step.get("tools_used") else ""
+        handoff = f" -> {step['handoff_to']}" if step.get("handoff_to") else ""
+        print(f"  [agent] {step['role']} ({step['status']}){handoff}: {step['summary']}{tools}")
     for number, step in enumerate(result.trace, 1):
         path = {"mcp": " via MCP", "rag": " via RAG"}.get(step["path"], "")
-        print(f"  [{number}] {step['tool']}({json.dumps(step['args'], ensure_ascii=False)}){path}")
+        who = f"[{step['agent']}] " if step.get("agent") else ""
+        print(f"  [{number}] {who}{step['tool']}({json.dumps(step['args'], ensure_ascii=False)}){path}")
         print(f"      -> {json.dumps(step['result'], ensure_ascii=False)[:300]}")

@@ -16,10 +16,10 @@ The tests need no API key, no network access, and no GPU. Each test builds a fre
 |---|---|
 | Date | 2026-12-05 |
 | Environment | Python 3.13.18, macOS arm64, `fastapi` 0.165.2, `langchain-core` 1.9.1, `mcp` 1.30.0, `pydantic` 2.14.4, `streamlit` 1.68.0 |
-| Result | **260 tests ran, 260 passed, 0 failed** |
+| Result | **280 tests ran, 280 passed, 0 failed** |
 | Full output | [test_results/sprint3_unit_tests.txt](test_results/sprint3_unit_tests.txt) |
 
-Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 (RAG increment) added **21 new tests** and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests"). Additional unit tests for multi-agent orchestration (PBI-16) and fine-tuned Qwen structured extraction (PBI-17) will be added as those increments are implemented.
+Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 has so far added **41 new tests** (21 for RAG, 20 for Multi-Agent) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests"). Additional unit tests for fine-tuned Qwen structured extraction (PBI-17) will be added once implemented.
 
 ## What replaces the real services
 
@@ -42,10 +42,11 @@ Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 (RAG incr
 | `tests/test_mcp_server.py` | 10 | — | Functions exposed by the MCP server |
 | `tests/test_mcp_client.py` | 17 | — | MCP result handling, server settings, and real stdio calls |
 | `tests/test_agent.py` | 38 | **+3** | Executor, agent loop, retry, XML parser, evaluation checks, RAG toggle, and `rag_comparison` runner |
-| `tests/test_app_logic.py` | 18 | *(1 updated)* | Business logic behind the Streamlit page (including `rag` path formatting) |
-| `tests/test_app.py` | 11 | **+2** | The Streamlit page itself (including RAG policy trace and sidebar RAG toggle) |
+| `tests/test_app_logic.py` | 20 | **+2** *(1 updated)* | Business logic behind the Streamlit page (RAG path, multi-agent model loading, coordination rows) |
+| `tests/test_app.py` | 12 | **+3** | The Streamlit page itself (RAG trace/toggle, multi-agent toggle & coordination expander) |
 | `tests/test_rag.py` | 16 | **New (+16)** | RAG preprocessing, chunking, TF-IDF index, retrieval, policy tool, and grounding checks |
-| **Total** | **260** | **+21** | |
+| `tests/test_multi_agent.py` | 17 | **New (+17)** | Role tool scoping, coordinator routing, handoff formatting, safety verifier, multi-agent loop, and `multi_agent_comparison` runner |
+| **Total** | **280** | **+41** | |
 
 ## Evidence by area
 
@@ -94,11 +95,26 @@ Each row is one test from `tests/test_rag.py` in the saved run above.
 | `app.py` | Policy question triggering `search_restaurant_policies` | Tool calls expander displays `search_restaurant_policies` and `RAG knowledge base` | Verified in `AppTest` | Pass |
 | `app.py` | Toggle sidebar *"Use policy knowledge base (RAG)"* off | Calls `load_model(include_rag=False)` without error | `loader.assert_called_once_with(include_rag=False)` passed | Pass |
 
+### New in Sprint 3: Multi-agent coordination, role boundaries, and safety verification
+
+Each row is from `tests/test_multi_agent.py`, `tests/test_app_logic.py`, and `tests/test_app.py` in the saved run above.
+
+| Function/component | Test input or condition | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| `MENU_POLICY_TOOLS`, `ORDER_TOOLS`, `make_tools` | Disjointness, union of all 9 tools, `include_rag=False`, role-scoped tool maps | Disjoint sets covering all 9 tools; `menu_policy` drops RAG when `include_rag=False`; `order` never has menu/RAG tools | Exact role boundaries verified | Pass |
+| `route_request` | Draft-management, read-only menu/policy (including hypothetical `"If I confirm a pickup order..."`), and collaborative order/stock/hybrid requests | Routes cleanly to `draft_management`, `discovery_only`, or `collaborative_order` | All 15 sample phrasings routed to expected specialist chain | Pass |
+| `verify_safety` | Saved draft missing confirm note; order answer dropping retrieved allergen cross-contamination warning; complete answer | Appends confirm reminder / restores allergen warning with source citation (`status="corrected"`); leaves complete answer untouched (`status="passed"`) | All 3 verifier cases behaved as expected | Pass |
+| `run_multi_agent` | Hybrid peanut-allergy vegan order + RAG cross-contamination query | Runs Coordinator → Menu & Policy → Order → Safety Verifier; saves 1 valid draft; passes handoff facts; restores dropped warning | Draft saved; 4 coordination steps & 4 agent-tagged tool calls recorded | Pass |
+| `run_multi_agent` | Pure discovery query & pure draft-management query | Skips unused specialist (`calls == 0`) and routes draft management through real MCP server | Unused specialist called 0 times; MCP path confirmed | Pass |
+| `run_multi_agent` | Out-of-role tool calls (`menu_policy` calling `draft_order`, `order` calling `search_menu`) | Executor refuses both with `unknown_tool`; 0 drafts saved | Both refused; 0 drafts saved | Pass |
+| `run_multi_agent` | `menu_policy_agent` `ConnectionError`; inventory API outage | Stops before `order_agent` on model error; saves 0 drafts and logs `outage_detected:inventory_unavailable` on outage | Both failure paths handled safely | Pass |
+| `run_case` (`multi_agent_comparison.py`) | `M-03` run under `single_agent` and `multi_agent` with `PacedModel` | Both pass, save 1 draft, count API calls, and record `agent_steps` for multi-agent | Both passed (`api_calls=5`, `len(agent_steps)=4` in multi-agent) | Pass |
+| `app_logic` & `app.py` | Sidebar toggle *"Use multi-agent mode"* enabled + discovery query | Calls `load_model(include_rag=True, multi_agent=True)` and renders `Agent coordination (3)` + agent-tagged `Tool calls (1)` | Verified in `AppTest` and `test_app_logic.py` | Pass |
+
 ### Planned Sprint 3 unit test areas (pending implementation)
 
 | Area | Planned test file | Scope | Status |
 |---|---|---|---|
-| Multi-agent coordination & role boundaries (PBI-16) | `tests/test_multi_agent.py` | Agent role routing, handoff payloads, allergen/safety validator checks, coordination trace recording, single-agent baseline preservation, failure handling | Pending |
 | Fine-tuned Qwen structured extraction (PBI-17) | `tests/test_finetuning.py` | Dataset/split integrity (no train/test leakage), JSON schema validation for extracted order fields (items, quantities, notes, pickup time), fallback on malformed model output | Pending |
 
 ## Changed Sprint 2 tests
@@ -116,4 +132,4 @@ Each row is one test from `tests/test_rag.py` in the saved run above.
 | `groq_model` and `LocalQwen.invoke` | Require a Groq API key (10 RPM / 100 RPD quota) or GPU | Covered by live Groq runs in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md) and [SPRINT_3_EVALUATION.md](SPRINT_3_EVALUATION.md). |
 | `src/cli.py` | Thin interactive CLI loop around tested functions | Run by hand (`--trace` and `--no-rag`). |
 | Streamlit visual layout in a real browser | `AppTest` verifies widgets, state, and callbacks, not CSS/visual appearance | Manual browser check planned as scenario G-02. |
-| Multi-agent and fine-tuning modules | Not implemented yet | Will be unit tested and re-recorded in `docs/test_results/sprint3_unit_tests.txt` before Sprint 3 Review. |
+| Fine-tuning module (PBI-17) | Not implemented yet | Will be unit tested and re-recorded in `docs/test_results/sprint3_unit_tests.txt` before Sprint 3 Review. |

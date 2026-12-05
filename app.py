@@ -33,6 +33,7 @@ def init_state():
     state.setdefault("cart", None)  # (drafts, problem), or None when it must be loaded again.
     state.setdefault("notice", None)  # (succeeded, message) of the last button action.
     state.setdefault("rag_enabled", True)
+    state.setdefault("multi_agent", False)
     if "model" not in state:
         state.model, state.model_problem = app_logic.load_model()
 
@@ -41,10 +42,15 @@ def switch_outage():
     set_inventory_mode(inventory_api().url, "outage" if st.session_state.outage else "normal")
 
 
-def switch_rag():
-    st.session_state.model, st.session_state.model_problem = app_logic.load_model(
-        include_rag=st.session_state.rag_enabled
-    )
+def reload_model():
+    if st.session_state.multi_agent:
+        st.session_state.model, st.session_state.model_problem = app_logic.load_model(
+            include_rag=st.session_state.rag_enabled, multi_agent=True
+        )
+    else:
+        st.session_state.model, st.session_state.model_problem = app_logic.load_model(
+            include_rag=st.session_state.rag_enabled
+        )
 
 
 def change_draft(action, draft_id):
@@ -105,8 +111,12 @@ def draw_sidebar():
             help="The mock inventory API then returns HTTP 503 for every session.",
         )
         st.toggle(
-            "Use policy knowledge base (RAG)", key="rag_enabled", on_change=switch_rag,
+            "Use policy knowledge base (RAG)", key="rag_enabled", on_change=reload_model,
             help="Turn off to compare answers without the restaurant policy RAG tool.",
+        )
+        st.toggle(
+            "Use multi-agent mode", key="multi_agent", on_change=reload_model,
+            help="Split discovery/policy, order drafting, and safety verification across cooperating agents.",
         )
 
 
@@ -117,10 +127,20 @@ def draw_turn(turn):
         st.markdown(turn["answer"])
         if turn["error"]:
             st.caption(f"Model error: {turn['error'][:300]}")
+        if turn.get("agent_steps"):
+            with st.expander(f"Agent coordination ({len(turn['agent_steps'])})"):
+                for number, step in enumerate(turn["agent_steps"], 1):
+                    handoff = f" → `{step['handoff_to']}`" if step["handoff_to"] else ""
+                    st.markdown(
+                        f"**{number}. {step['role']}** · {step['status']}{handoff}  \n"
+                        f"{step['summary']}  \n"
+                        f"*Tools:* `{step['tools']}`"
+                    )
         if turn["trace"]:
             with st.expander(f"Tool calls ({len(turn['trace'])})"):
                 for number, row in enumerate(turn["trace"], 1):
-                    st.markdown(f"**{number}. `{row['tool']}`** · {row['path']} · {row['outcome']}")
+                    agent = f" · `{row['agent']}`" if row.get("agent") else ""
+                    st.markdown(f"**{number}. `{row['tool']}`**{agent} · {row['path']} · {row['outcome']}")
                     st.code(f"arguments: {row['arguments']}\nresult: {row['result']}", language="json")
 
 
@@ -164,12 +184,14 @@ if request:
             request,
             st.session_state.history,
             include_rag=st.session_state.rag_enabled,
+            multi_agent=st.session_state.multi_agent,
         )
     st.session_state.turns.append(
         {
             "request": request,
             "answer": result.answer,
             "error": result.error,
+            "agent_steps": app_logic.coordination_rows(result.agent_steps),
             "trace": app_logic.trace_rows(result.trace),
         }
     )

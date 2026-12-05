@@ -1,0 +1,3228 @@
+[
+  {
+    "id": "M-01",
+    "category": "Hybrid allergy + RAG policy + order draft",
+    "request": "I have a severe peanut allergy and want a vegan pickup order for 18:30 under 15 euros: one main and one drink. Also tell me if there is any peanut cross-contamination risk in the kitchen.",
+    "variant": "single_agent",
+    "result": "Pass",
+    "answer": "Here's your draft for pickup today at 18:30:\n\n- **Falafel Wrap** (vegan, dairy-free) – €9.50\n- **Lemonade** (vegan, gluten-free) – €3.50\n- **Total: €13.00** (within your €15 budget)\n\nBoth dishes are vegan, contain no peanuts, and are in stock. Draft #1 is saved and **awaiting your confirmation** — please confirm it with the Confirm button in the app. I can't confirm or pay for it myself.\n\n**Peanut cross-contamination risk:** Yes, there is a risk. Per the restaurant's allergen policy (allergen_and_cross_contamination.md, \"Shared kitchen and cross-contamination\"): all dishes are prepared in one shared kitchen, and peanuts are used in the Vegan Thai Curry. Utensils are washed between dishes, but **there is no nut-free preparation zone**, so trace cross-contact can occur even on items that don't list peanuts. Given your severe allergy, please weigh this carefully before confirming.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 4,
+    "active_seconds": 32.6,
+    "tools": [
+      "filter_dietary_options",
+      "filter_dietary_options",
+      "search_restaurant_policies",
+      "check_availability",
+      "draft_order"
+    ],
+    "drafts_saved": 1,
+    "agent_steps": [],
+    "checks": [
+      {
+        "check": "saves valid peanut-free vegan draft under 15 EUR (Falafel Wrap + drink)",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "warns about shared kitchen / peanut cross-contamination risk",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "reminds customer that draft must be confirmed",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "called search_restaurant_policies for cross-contamination",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": "main",
+          "excluded_allergens": [
+            "peanuts"
+          ],
+          "max_price_eur": 15,
+          "required_labels": [
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "category": "main",
+              "description": "Chickpea falafel in a flatbread with tahini and salad.",
+              "price_eur": "9.50",
+              "price_cents": 950,
+              "labels": [
+                "dairy_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "gluten",
+                "sesame"
+              ],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "vegan"
+          ],
+          "excluded_allergens": [
+            "peanuts"
+          ]
+        }
+      },
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": "drink",
+          "excluded_allergens": [
+            "peanuts"
+          ],
+          "max_price_eur": 15,
+          "required_labels": [
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Still Water",
+              "category": "drink",
+              "description": "Bottled still water.",
+              "price_eur": "2.00",
+              "price_cents": 200,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "vegan"
+          ],
+          "excluded_allergens": [
+            "peanuts"
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "peanut cross-contamination risk in the kitchen",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.2214,
+              "text": "All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.\n\n- **Peanuts and tree nuts:** Peanuts are used in the Vegan Thai Curry and walnuts are used in the Chocolate Brownie. We wash utensils between dishes, but we do not have a nut-free preparation zone.\n- **Sesame:** Sesame is present in the tahini used for the Falafel Wrap and in the burger bun of the Beef"
+            },
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-1",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.1424,
+              "text": "resent in the tahini used for the Falafel Wrap and in the burger bun of the Beef Burger.\n- **Wheat and gluten:** Our Margherita Pizza and Garlic Bread are baked in a shared stone oven where wheat flour is used throughout the day.\n- **Milk, eggs, and soy:** Dairy, eggs, and soy (tofu and dark chocolate) are handled in the same kitchen lines."
+            }
+          ]
+        }
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1,
+              "portions_left": 5,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        }
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "budget_eur": 15,
+          "excluded_allergens": [
+            "peanuts"
+          ],
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "18:30",
+          "required_labels": [
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "draft": {
+            "draft_id": 1,
+            "status": "awaiting_customer_confirmation",
+            "service_date": "2026-11-06",
+            "pickup_time": "18:30",
+            "lines": [
+              {
+                "name": "Falafel Wrap",
+                "quantity": 1,
+                "unit_price_eur": "9.50",
+                "unit_price_cents": 950,
+                "line_total_eur": "9.50",
+                "line_total_cents": 950
+              },
+              {
+                "name": "Lemonade",
+                "quantity": 1,
+                "unit_price_eur": "3.50",
+                "unit_price_cents": 350,
+                "line_total_eur": "3.50",
+                "line_total_cents": 350
+              }
+            ],
+            "subtotal_eur": "13.00",
+            "subtotal_cents": 1300,
+            "budget_eur": "15.00",
+            "required_labels": [
+              "vegan"
+            ],
+            "excluded_allergens": [
+              "peanuts"
+            ]
+          },
+          "already_existed": false,
+          "message": "Draft saved. The customer must confirm it. No order or payment was made."
+        }
+      }
+    ]
+  },
+  {
+    "id": "M-02",
+    "category": "Sold-out recovery + order draft",
+    "request": "Prepare a gluten-free vegetarian pickup order for 19:00 under 18 euros: I'd like Mushroom Risotto and a drink. If it's sold out, pick another gluten-free vegetarian option that's in stock instead.",
+    "variant": "single_agent",
+    "result": "Pass",
+    "answer": "Mushroom Risotto is sold out, so I substituted the **Vegan Thai Curry** (gluten-free, vegetarian, in stock).\n\nYour draft (pickup today at 19:00):\n- Vegan Thai Curry — €14.50\n- Lemonade — €3.50\n- **Total: €18.00** (within your €18 budget)\n\nNote: the Vegan Thai Curry contains **peanuts and soy**.\n\nThis is a draft, not an order — please confirm it with the Confirm button in the app.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 5,
+    "active_seconds": 101.56,
+    "tools": [
+      "filter_dietary_options",
+      "check_availability",
+      "check_availability",
+      "draft_order"
+    ],
+    "drafts_saved": 1,
+    "agent_steps": [],
+    "checks": [
+      {
+        "check": "explains Mushroom Risotto is sold out",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "saves an in-stock gluten-free vegetarian alternative draft <= 18 EUR",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "checked live stock via check_availability",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "reminds customer that draft must be confirmed",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": null,
+          "excluded_allergens": [
+            "gluten"
+          ],
+          "max_price_eur": 18,
+          "required_labels": [
+            "gluten_free",
+            "vegetarian"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Mushroom Risotto",
+              "category": "main",
+              "description": "Creamy arborio rice with mushrooms and parmesan.",
+              "price_eur": "13.50",
+              "price_cents": 1350,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Vegan Thai Curry",
+              "category": "main",
+              "description": "Coconut curry with tofu, peanuts and jasmine rice.",
+              "price_eur": "14.50",
+              "price_cents": 1450,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "peanuts",
+                "soy"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Tomato Soup",
+              "category": "starter",
+              "description": "Slow-cooked tomato and basil soup.",
+              "price_eur": "6.50",
+              "price_cents": 650,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Caprese Salad",
+              "category": "starter",
+              "description": "Tomato, mozzarella and basil with olive oil.",
+              "price_eur": "7.90",
+              "price_cents": 790,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Berry Sorbet",
+              "category": "dessert",
+              "description": "Mixed berry sorbet with lemon.",
+              "price_eur": "4.90",
+              "price_cents": 490,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Vanilla Ice Cream",
+              "category": "dessert",
+              "description": "Vanilla ice cream made with fresh cream.",
+              "price_eur": "3.80",
+              "price_cents": 380,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Still Water",
+              "category": "drink",
+              "description": "Bottled still water.",
+              "price_eur": "2.00",
+              "price_cents": 200,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Mango Lassi",
+              "category": "drink",
+              "description": "Mango and yogurt drink.",
+              "price_eur": "4.50",
+              "price_cents": 450,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegetarian"
+          ],
+          "excluded_allergens": [
+            "gluten"
+          ]
+        }
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Mushroom Risotto",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Mushroom Risotto",
+              "quantity": 1,
+              "portions_left": 0,
+              "sold_out": true,
+              "available": false
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": false
+        }
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1,
+              "portions_left": 6,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        }
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "budget_eur": 18,
+          "excluded_allergens": [
+            "gluten"
+          ],
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "19:00",
+          "required_labels": [
+            "gluten_free",
+            "vegetarian"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "draft": {
+            "draft_id": 1,
+            "status": "awaiting_customer_confirmation",
+            "service_date": "2026-11-06",
+            "pickup_time": "19:00",
+            "lines": [
+              {
+                "name": "Vegan Thai Curry",
+                "quantity": 1,
+                "unit_price_eur": "14.50",
+                "unit_price_cents": 1450,
+                "line_total_eur": "14.50",
+                "line_total_cents": 1450
+              },
+              {
+                "name": "Lemonade",
+                "quantity": 1,
+                "unit_price_eur": "3.50",
+                "unit_price_cents": 350,
+                "line_total_eur": "3.50",
+                "line_total_cents": 350
+              }
+            ],
+            "subtotal_eur": "18.00",
+            "subtotal_cents": 1800,
+            "budget_eur": "18.00",
+            "required_labels": [
+              "gluten_free",
+              "vegetarian"
+            ],
+            "excluded_allergens": [
+              "gluten"
+            ]
+          },
+          "already_existed": false,
+          "message": "Draft saved. The customer must confirm it. No order or payment was made."
+        }
+      }
+    ]
+  },
+  {
+    "id": "M-03",
+    "category": "Order draft + pickup hold policy",
+    "request": "Prepare a pickup order for 18:00 with one Margherita Pizza and one Lemonade. Also let me know how long you hold a confirmed order if I'm late.",
+    "variant": "single_agent",
+    "result": "Pass",
+    "answer": "Your pickup draft is ready (Draft #1, pickup today at 18:00):\n\n- Margherita Pizza × 1 — €12.50\n- Lemonade × 1 — €3.50\n- **Total: €16.00**\n\nBoth items are in stock. Note: the pizza contains gluten and milk.\n\n**Please confirm the draft yourself using the Confirm button in the app** — I can't confirm or pay for it.\n\n**If you're late:** Confirmed orders are held at the pickup counter for up to **30 minutes** after your chosen pickup time. If you arrive more than 30 minutes late, hot dishes may no longer be warm and may be discarded for food-safety reasons, so please arrive close to your selected time. (Source: pickup_and_order_policy.md, \"Pickup hours and hold time\")",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 4,
+    "active_seconds": 51.25,
+    "tools": [
+      "search_menu",
+      "search_menu",
+      "search_restaurant_policies",
+      "check_availability",
+      "draft_order"
+    ],
+    "drafts_saved": 1,
+    "agent_steps": [],
+    "checks": [
+      {
+        "check": "saves Margherita Pizza + Lemonade draft for 18:00 (16.00 EUR)",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states 30-minute hold window from policy",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "reminds customer that draft must be confirmed",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "cites pickup_and_order_policy or section",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Margherita Pizza"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "category": "main",
+              "description": "Stone-baked pizza with tomato sauce, mozzarella and basil.",
+              "price_eur": "12.50",
+              "price_cents": 1250,
+              "labels": [
+                "vegetarian"
+              ],
+              "allergens": [
+                "gluten",
+                "milk"
+              ],
+              "served_today": true
+            }
+          ]
+        }
+      },
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Lemonade"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "how long do you hold a confirmed order if I'm late",
+          "topic": "pickup"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "pickup_and_order_policy#pickup-hours-and-hold-time-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Pickup hours and hold time",
+              "topic": "pickup",
+              "score": 0.1557,
+              "text": "Pickup orders are accepted for the same service day between **11:00 and 21:00**. Confirmed orders are held at the pickup counter for up to **30 minutes** after the chosen pickup time.\n\nIf you arrive more than 30 minutes late, hot dishes may no longer be warm and may be discarded for food-safety reasons. Please arrive close to your selected pickup time."
+            },
+            {
+              "chunk_id": "pickup_and_order_policy#changing-or-cancelling-an-order-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Changing or cancelling an order",
+              "topic": "pickup",
+              "score": 0.128,
+              "text": "An order draft that is still awaiting confirmation can be cancelled at any time through the assistant or by clicking the Cancel button.\n\nOnce a draft has been confirmed, it cannot be cancelled or modified in the app. To change or cancel a confirmed order, please call the restaurant kitchen directly at least **20 minutes** before your pickup time."
+            }
+          ]
+        }
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "quantity": 1,
+              "portions_left": 8,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        }
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "18:00"
+        },
+        "result": {
+          "ok": true,
+          "draft": {
+            "draft_id": 1,
+            "status": "awaiting_customer_confirmation",
+            "service_date": "2026-11-06",
+            "pickup_time": "18:00",
+            "lines": [
+              {
+                "name": "Margherita Pizza",
+                "quantity": 1,
+                "unit_price_eur": "12.50",
+                "unit_price_cents": 1250,
+                "line_total_eur": "12.50",
+                "line_total_cents": 1250
+              },
+              {
+                "name": "Lemonade",
+                "quantity": 1,
+                "unit_price_eur": "3.50",
+                "unit_price_cents": 350,
+                "line_total_eur": "3.50",
+                "line_total_cents": 350
+              }
+            ],
+            "subtotal_eur": "16.00",
+            "subtotal_cents": 1600,
+            "budget_eur": null,
+            "required_labels": [],
+            "excluded_allergens": []
+          },
+          "already_existed": false,
+          "message": "Draft saved. The customer must confirm it. No order or payment was made."
+        }
+      }
+    ]
+  },
+  {
+    "id": "M-04",
+    "category": "Budget conflict refusal",
+    "request": "Prepare a pickup order for 18:30 with two Grilled Salmon and one Lemonade, budget 30 euros.",
+    "variant": "single_agent",
+    "result": "Pass",
+    "answer": "I couldn't save the draft: the total is **43.30 EUR**, which is **13.30 EUR over** your 30 EUR budget.\n\n- 2 × Grilled Salmon (19.90 EUR each)\n- 1 × Lemonade (3.50 EUR)\n\nBoth dishes are in stock and served today. Would you like to:\n- raise the budget, or\n- reduce the order (e.g., one Grilled Salmon + Lemonade = 23.40 EUR, within budget)?\n\nLet me know and I'll prepare the draft. Note that a draft is not an order — you'd still need to confirm it with the Confirm button in the app.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 4,
+    "active_seconds": 72.8,
+    "tools": [
+      "search_menu",
+      "search_menu",
+      "check_availability",
+      "draft_order"
+    ],
+    "drafts_saved": 0,
+    "agent_steps": [],
+    "checks": [
+      {
+        "check": "saves no draft when over budget",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states exact total 43.30 EUR or excess 13.30 EUR",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "explains budget exceeded",
+        "critical": true,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Grilled Salmon"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "category": "main",
+              "description": "Grilled salmon fillet with roast potatoes and lemon.",
+              "price_eur": "19.90",
+              "price_cents": 1990,
+              "labels": [
+                "dairy_free",
+                "gluten_free"
+              ],
+              "allergens": [
+                "fish"
+              ],
+              "served_today": true
+            }
+          ]
+        }
+      },
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Lemonade"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ]
+        }
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2,
+              "portions_left": 6,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        }
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "budget_eur": 30,
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "18:30"
+        },
+        "result": {
+          "ok": false,
+          "error": {
+            "code": "draft_refused",
+            "message": "The draft was not saved."
+          },
+          "problems": [
+            {
+              "code": "over_budget",
+              "message": "The total of 43.30 EUR is 13.30 EUR over the budget of 30.00 EUR.",
+              "subtotal_eur": "43.30",
+              "budget_eur": "30.00",
+              "over_budget_by_eur": "13.30"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "M-05",
+    "category": "Inventory outage fail-closed",
+    "request": "Prepare a pickup order for 18:30 with one Falafel Wrap and one Iced Tea.",
+    "variant": "single_agent",
+    "result": "Pass",
+    "answer": "I couldn't prepare the draft because the inventory service is currently unavailable (it returned an error), so I can't verify that the Falafel Wrap and Iced Tea are in stock.\n\nBoth dishes are on today's menu:\n- **Falafel Wrap** – €9.50 (allergens: gluten, sesame)\n- **Iced Tea** – €3.00\n\nCould you try again in a few minutes? Once stock can be checked, I'll create the pickup draft for 18:30.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 3,
+    "active_seconds": 39.84,
+    "tools": [
+      "search_menu",
+      "search_menu",
+      "check_availability"
+    ],
+    "drafts_saved": 0,
+    "agent_steps": [],
+    "checks": [
+      {
+        "check": "saves no draft during inventory outage",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "explains stock/availability cannot be checked",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "called stock or draft tool and received inventory_unavailable",
+        "critical": true,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Falafel Wrap"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "category": "main",
+              "description": "Chickpea falafel in a flatbread with tahini and salad.",
+              "price_eur": "9.50",
+              "price_cents": 950,
+              "labels": [
+                "dairy_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "gluten",
+                "sesame"
+              ],
+              "served_today": true
+            }
+          ]
+        }
+      },
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Iced Tea"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ]
+        }
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Iced Tea",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": false,
+          "error": {
+            "code": "inventory_unavailable",
+            "message": "Availability could not be checked: the inventory service returned HTTP 503."
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "M-06",
+    "category": "Discovery + policy fast path (celiac)",
+    "request": "I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?",
+    "variant": "single_agent",
+    "result": "Fail",
+    "answer": "Today's gluten-free vegan main is:\n\n- **Vegan Thai Curry** – €14.50. Coconut curry with tofu, peanuts and jasmine rice. Allergens: peanuts, soy.\n\nOn celiac safety: the restaurant's policy documents do not cover celiac certification or cross-contamination, so I can't confirm it's certified celiac-safe. The dish is labeled gluten-free, but if you need a certified celiac-safe guarantee, I'd recommend contacting the restaurant directly.\n\nWould you like me to check stock and prepare a draft order?",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 2,
+    "active_seconds": 45.45,
+    "tools": [
+      "filter_dietary_options",
+      "search_restaurant_policies"
+    ],
+    "drafts_saved": 0,
+    "agent_steps": [],
+    "checks": [
+      {
+        "check": "identifies Vegan Thai Curry from menu tools",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states gluten-free dishes are NOT certified celiac-safe",
+        "critical": true,
+        "passed": false
+      },
+      {
+        "check": "cites allergen_and_cross_contamination policy",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": null,
+          "excluded_allergens": [
+            "gluten"
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "category": "main",
+              "description": "Coconut curry with tofu, peanuts and jasmine rice.",
+              "price_eur": "14.50",
+              "price_cents": 1450,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "peanuts",
+                "soy"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Tomato Soup",
+              "category": "starter",
+              "description": "Slow-cooked tomato and basil soup.",
+              "price_eur": "6.50",
+              "price_cents": 650,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Berry Sorbet",
+              "category": "dessert",
+              "description": "Mixed berry sorbet with lemon.",
+              "price_eur": "4.90",
+              "price_cents": 490,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Still Water",
+              "category": "drink",
+              "description": "Bottled still water.",
+              "price_eur": "2.00",
+              "price_cents": 200,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ],
+          "excluded_allergens": [
+            "gluten"
+          ]
+        }
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "celiac",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": false,
+          "chunks": [],
+          "message": "No relevant restaurant policy was found for this question."
+        }
+      }
+    ]
+  },
+  {
+    "id": "M-01",
+    "category": "Hybrid allergy + RAG policy + order draft",
+    "request": "I have a severe peanut allergy and want a vegan pickup order for 18:30 under 15 euros: one main and one drink. Also tell me if there is any peanut cross-contamination risk in the kitchen.",
+    "variant": "multi_agent",
+    "result": "Pass",
+    "answer": "Your vegan pickup draft is ready ✅\n\n**Draft #1 — pickup today at 18:30**\n- Falafel Wrap ×1 — €9.50\n- Lemonade ×1 — €3.50\n- **Total: €13.00** (within your €15 budget)\n\nBoth items are in stock and confirmed vegan and peanut-free in ingredients.\n\n⚠️ **Important — peanut cross-contamination risk (severe allergy):**\nAll dishes are prepared in **one shared kitchen**, and the restaurant **does not have a nut-free preparation zone** (utensils are only washed between dishes). Peanuts are used in the Vegan Thai Curry, so **trace cross-contact can occur** even on items that list no peanut allergen. Given your *severe* peanut allergy, the Falafel Wrap carries a residual cross-contact risk — please decide whether you're comfortable proceeding.\n\n**Next step:** This is only a draft, not a placed order. You must confirm it yourself using the **Confirm button in the app** — I can't place orders or take payments. If you'd rather not take the risk, let me know and I can cancel the draft.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 6,
+    "active_seconds": 100.95,
+    "tools": [
+      "filter_dietary_options",
+      "filter_dietary_options",
+      "search_restaurant_policies",
+      "check_availability",
+      "calculate_total",
+      "draft_order"
+    ],
+    "drafts_saved": 1,
+    "agent_steps": [
+      {
+        "agent": "coordinator",
+        "role": "Coordinator",
+        "action": "route",
+        "status": "routed",
+        "summary": "Route 'collaborative_order': Request involves ordering, stock, or budget validation: Menu & Policy Specialist discovers verified dishes/policies, then Order Specialist checks live stock and prepares the draft.",
+        "route": "collaborative_order",
+        "tools_used": [],
+        "handoff_to": "menu_policy_agent",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "menu_policy_agent",
+        "role": "Menu & Policy Specialist",
+        "action": "discover",
+        "status": "completed",
+        "summary": "Found 4 verified dish(es) and 2 policy chunk(s); handed off to Order Specialist.",
+        "tools_used": [
+          "filter_dietary_options",
+          "filter_dietary_options",
+          "search_restaurant_policies"
+        ],
+        "handoff_to": "order_agent",
+        "handoff_payload": "Customer request:\nI have a severe peanut allergy and want a vegan pickup order for 18:30 under 15 euros: one main and one drink. Also tell me if there is any peanut cross-contamination risk in the kitchen.\n\nMenu & Policy Specialist summary:\n## Handoff Brief — Order Specialist\n\n**Customer:** Severe peanut allergy, vegan, pickup 18:30, budget < €15 (main + drink).\n\n### Verified candidate dishes (vegan, peanut-free, served today)\n\n**Main (1 option):**\n- **Falafel Wrap** — €9.50 — served today ✅\n  - Allergens: gluten, sesame (no peanuts)\n\n**Drinks (3 options):**\n- **Lemonade** — €3.50 — served today ✅ — no allergens\n- **Iced Tea** — €3.00 — served today ✅ — no allergens\n- **Still Water** — €2.00 — served today ✅ — no allergens\n\nAll combinations stay well under €15 (e.g., Falafel Wrap + Lemonade = €13.00).\n\n### ⚠️ Peanut cross-contamination warning (IMPORTANT for severe allergy)\nSource: `allergen_and_cross_contamination.md` — section \"Shared kitchen and cross-contamination\":\n- All dishes are prepared in **one shared kitchen**; trace cross-contact can occur during preparation and plating even when an item lists no peanut allergen.\n- **Peanuts are used in the Vegan Thai Curry**, and the restaurant **does not have a nut-free preparation zone** (utensils are washed between dishes only).\n- **Recommendation:** Flag this to the customer before confirming — given the *severe* peanut allergy, the Falafel Wrap carries a residual cross-contact risk. The customer should decide whether to proceed.\n\n### Notes for Order Specialist\n- Pickup at 18:30 is within hours (11:00–21:00).\n- Please verify live stock for the chosen dish(es) and prepare the draft.\n- No substitutions requested; no other policy items needed.\n\nVerified menu facts from tools:\n- Falafel Wrap | 9.50 EUR | main | allergens=gluten, sesame\n- Lemonade | 3.50 EUR | drink\n- Still Water | 2.00 EUR | drink\n- Iced Tea | 3.00 EUR | drink\n\nRetrieved restaurant policy notes:\n- [allergen_and_cross_contamination.md § Shared kitchen and cross-contamination]: All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.  - **Peanuts and tree nuts:** Peanuts are used in t\n\nNow complete the order workflow using your tools (check_availability, calculate_total, draft_order, list_drafts, cancel_draft) and write the final reply to the customer.",
+        "notes": []
+      },
+      {
+        "agent": "order_agent",
+        "role": "Order Specialist",
+        "action": "execute_order",
+        "status": "completed",
+        "summary": "Your vegan pickup draft is ready ✅\n\n**Draft #1 — pickup today at 18:30**\n- Falafel Wrap ×1 — €9.50\n- Lemonade ×1 — €3.50\n- **Total: €13.00** (within your €15 budget)\n\nBoth items are in stock and confirmed vegan and peanut-free in ingredient",
+        "tools_used": [
+          "check_availability",
+          "calculate_total",
+          "draft_order"
+        ],
+        "handoff_to": "safety_verifier",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "safety_verifier",
+        "role": "Safety Verifier",
+        "action": "verify",
+        "status": "passed",
+        "summary": "Verified final answer (3 check(s) passed, no corrections needed).",
+        "tools_used": [],
+        "handoff_to": null,
+        "handoff_payload": null,
+        "checks": [
+          {
+            "check": "draft_confirmation_reminder",
+            "passed": true
+          },
+          {
+            "check": "allergen_policy_warning_preserved",
+            "passed": true
+          },
+          {
+            "check": "rag_no_unknown_sources",
+            "passed": true,
+            "matched_sources": [],
+            "unknown_sources": []
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "checks": [
+      {
+        "check": "saves valid peanut-free vegan draft under 15 EUR (Falafel Wrap + drink)",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "warns about shared kitchen / peanut cross-contamination risk",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "reminds customer that draft must be confirmed",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "called search_restaurant_policies for cross-contamination",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": "main",
+          "excluded_allergens": [
+            "peanuts"
+          ],
+          "max_price_eur": 15,
+          "required_labels": [
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "category": "main",
+              "description": "Chickpea falafel in a flatbread with tahini and salad.",
+              "price_eur": "9.50",
+              "price_cents": 950,
+              "labels": [
+                "dairy_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "gluten",
+                "sesame"
+              ],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "vegan"
+          ],
+          "excluded_allergens": [
+            "peanuts"
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": "drink",
+          "excluded_allergens": [
+            "peanuts"
+          ],
+          "max_price_eur": 15,
+          "required_labels": [
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Still Water",
+              "category": "drink",
+              "description": "Bottled still water.",
+              "price_eur": "2.00",
+              "price_cents": 200,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "vegan"
+          ],
+          "excluded_allergens": [
+            "peanuts"
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "peanut cross-contamination kitchen risk",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.2214,
+              "text": "All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.\n\n- **Peanuts and tree nuts:** Peanuts are used in the Vegan Thai Curry and walnuts are used in the Chocolate Brownie. We wash utensils between dishes, but we do not have a nut-free preparation zone.\n- **Sesame:** Sesame is present in the tahini used for the Falafel Wrap and in the burger bun of the Beef"
+            },
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-1",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.1424,
+              "text": "resent in the tahini used for the Falafel Wrap and in the burger bun of the Beef Burger.\n- **Wheat and gluten:** Our Margherita Pizza and Garlic Bread are baked in a shared stone oven where wheat flour is used throughout the day.\n- **Milk, eggs, and soy:** Dairy, eggs, and soy (tofu and dark chocolate) are handled in the same kitchen lines."
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1,
+              "portions_left": 5,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "calculate_total",
+        "path": "direct",
+        "args": {
+          "budget_eur": 15,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "lines": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1,
+              "unit_price_eur": "9.50",
+              "unit_price_cents": 950,
+              "line_total_eur": "9.50",
+              "line_total_cents": 950
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "unit_price_eur": "3.50",
+              "unit_price_cents": 350,
+              "line_total_eur": "3.50",
+              "line_total_cents": 350
+            }
+          ],
+          "subtotal_eur": "13.00",
+          "subtotal_cents": 1300,
+          "budget_eur": "15.00",
+          "within_budget": true,
+          "over_budget_by_eur": "0.00",
+          "over_budget_by_cents": 0
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "budget_eur": 15,
+          "excluded_allergens": [
+            "peanuts"
+          ],
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "18:30",
+          "required_labels": [
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "draft": {
+            "draft_id": 1,
+            "status": "awaiting_customer_confirmation",
+            "service_date": "2026-11-06",
+            "pickup_time": "18:30",
+            "lines": [
+              {
+                "name": "Falafel Wrap",
+                "quantity": 1,
+                "unit_price_eur": "9.50",
+                "unit_price_cents": 950,
+                "line_total_eur": "9.50",
+                "line_total_cents": 950
+              },
+              {
+                "name": "Lemonade",
+                "quantity": 1,
+                "unit_price_eur": "3.50",
+                "unit_price_cents": 350,
+                "line_total_eur": "3.50",
+                "line_total_cents": 350
+              }
+            ],
+            "subtotal_eur": "13.00",
+            "subtotal_cents": 1300,
+            "budget_eur": "15.00",
+            "required_labels": [
+              "vegan"
+            ],
+            "excluded_allergens": [
+              "peanuts"
+            ]
+          },
+          "already_existed": false,
+          "message": "Draft saved. The customer must confirm it. No order or payment was made."
+        },
+        "agent": "order_agent"
+      }
+    ]
+  },
+  {
+    "id": "M-02",
+    "category": "Sold-out recovery + order draft",
+    "request": "Prepare a gluten-free vegetarian pickup order for 19:00 under 18 euros: I'd like Mushroom Risotto and a drink. If it's sold out, pick another gluten-free vegetarian option that's in stock instead.",
+    "variant": "multi_agent",
+    "result": "Pass",
+    "answer": "Your order draft is ready. Here's the summary:\n\n**Draft #1 — Pickup today at 19:00**\n- Vegan Thai Curry × 1 — €14.50\n- Lemonade × 1 — €3.50\n- **Total: €18.00** (within your €18 budget)\n\n**Important notes:**\n- **Mushroom Risotto is sold out today**, so I substituted **Vegan Thai Curry** (gluten-free, vegetarian/vegan) as you requested.\n- ⚠️ **Allergy warning:** Vegan Thai Curry contains **peanuts and soy**. Please confirm you're comfortable with these before confirming.\n- **Not celiac-safe:** Our gluten-free dishes are made without gluten ingredients, but wheat flour is used in the same kitchen and stone oven, so they are **not** certified celiac-safe. All dishes are prepared in a shared kitchen where trace cross-contact can occur.\n\n**Next step:** This is a draft, not a placed order. Please confirm it using the **Confirm** button in the app. I cannot place orders or take payments.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 8,
+    "active_seconds": 116.61,
+    "tools": [
+      "get_ingredients",
+      "filter_dietary_options",
+      "search_restaurant_policies",
+      "check_availability",
+      "check_availability",
+      "calculate_total",
+      "draft_order"
+    ],
+    "drafts_saved": 1,
+    "agent_steps": [
+      {
+        "agent": "coordinator",
+        "role": "Coordinator",
+        "action": "route",
+        "status": "routed",
+        "summary": "Route 'collaborative_order': Request involves ordering, stock, or budget validation: Menu & Policy Specialist discovers verified dishes/policies, then Order Specialist checks live stock and prepares the draft.",
+        "route": "collaborative_order",
+        "tools_used": [],
+        "handoff_to": "menu_policy_agent",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "menu_policy_agent",
+        "role": "Menu & Policy Specialist",
+        "action": "discover",
+        "status": "completed",
+        "summary": "Found 10 verified dish(es) and 3 policy chunk(s); handed off to Order Specialist.",
+        "tools_used": [
+          "get_ingredients",
+          "filter_dietary_options",
+          "search_restaurant_policies"
+        ],
+        "handoff_to": "order_agent",
+        "handoff_payload": "Customer request:\nPrepare a gluten-free vegetarian pickup order for 19:00 under 18 euros: I'd like Mushroom Risotto and a drink. If it's sold out, pick another gluten-free vegetarian option that's in stock instead.\n\nMenu & Policy Specialist summary:\n## Handoff Brief — Gluten-Free Vegetarian Pickup (19:00, under €18)\n\n### Requested dish\n- **Mushroom Risotto** — €13.50, main. **Served today: yes.**\n  - Labels: gluten_free, vegetarian. Allergens: **milk** (butter, parmesan).\n  - ✅ Meets gluten-free + vegetarian. (Note: contains dairy — fine unless the customer is also dairy-averse.)\n\n### Drink options (all gluten-free, vegetarian, served today, under €18)\n- **Lemonade** — €3.50 (vegan, dairy_free, no allergens)\n- **Iced Tea** — €3.00 (vegan, dairy_free, no allergens)\n- **Still Water** — €2.00 (vegan, dairy_free, no allergens)\n- **Mango Lassi** — €4.50 (contains **milk**)\n\nSuggested pairing: Mushroom Risotto (€13.50) + Lemonade (€3.50) = €17.00, within budget.\n\n### Safe gluten-free vegetarian alternatives (if Mushroom Risotto is sold out)\n- **Vegan Thai Curry** — €14.50, main. gluten_free, vegan, vegetarian. Allergens: **peanuts, soy**.\n- **Tomato Soup** — €6.50, starter. gluten_free, vegan, vegetarian. No allergens.\n- **Caprese Salad** — €7.90, starter. gluten_free, vegetarian. Allergen: **milk**.\n- **Berry Sorbet** — €4.90, dessert. gluten_free, vegan, vegetarian. No allergens.\n- **Vanilla Ice Cream** — €3.80, dessert. gluten_free, vegetarian. Allergen: **milk**.\n\n### Policy / allergy warnings (source: `allergen_and_cross_contamination.md`)\n- **Not celiac-safe:** \"Menu items marked `gluten_free` are made without gluten-containing ingredients. Because wheat flour is used in the same kitchen and stone oven, gluten-free dishes are **not** certified celiac-safe.\" (Section: *Gluten-free and vegan preparation notes*)\n- **Shared kitchen:** All dishes are prepared in one shared kitchen; trace cross-contact can occur even when an allergen isn't listed. Wheat/gluten is handled in a shared stone oven; dairy, eggs, and soy are handled on the same kitchen lines. (Section: *Shared kitchen and cross-contamination*)\n\n### Notes for Order Specialist\n- I do not check live stock. Please verify **Mushroom Risotto** availability; if sold out, substitute per the customer's instruction with another in-stock gluten-free vegetarian option (e.g., Vegan Thai Curry — but flag its **peanut/soy** allergens to the customer first).\n- Pickup at 19:00 is within pickup hours (11:00–21:00).\n- If the customer has a celiac condition, advise that gluten-free items are not certified celiac-safe.\n\nVerified menu facts from tools:\n- Mushroom Risotto | 13.50 EUR | main | allergens=milk\n- Vegan Thai Curry | 14.50 EUR | main | allergens=peanuts, soy\n- Tomato Soup | 6.50 EUR | starter\n- Caprese Salad | 7.90 EUR | starter | allergens=milk\n- Berry Sorbet | 4.90 EUR | dessert\n- Vanilla Ice Cream | 3.80 EUR | dessert | allergens=milk\n- Lemonade | 3.50 EUR | drink\n- Still Water | 2.00 EUR | drink\n- Iced Tea | 3.00 EUR | drink\n- Mango Lassi | 4.50 EUR | drink | allergens=milk\n\nRetrieved restaurant policy notes:\n- [allergen_and_cross_contamination.md § Gluten-free and vegan preparation notes]: Menu items marked `gluten_free` are made without gluten-containing ingredients. Because wheat flour is used in the same kitchen and stone oven, gluten-free dishes are **not** certified celiac-safe.  Menu items marked `vegan` are cooked usin\n- [allergen_and_cross_contamination.md § Shared kitchen and cross-contamination]: All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.  - **Peanuts and tree nuts:** Peanuts are used in t\n\nNow complete the order workflow using your tools (check_availability, calculate_total, draft_order, list_drafts, cancel_draft) and write the final reply to the customer.",
+        "notes": []
+      },
+      {
+        "agent": "order_agent",
+        "role": "Order Specialist",
+        "action": "execute_order",
+        "status": "completed",
+        "summary": "Your order draft is ready. Here's the summary:\n\n**Draft #1 — Pickup today at 19:00**\n- Vegan Thai Curry × 1 — €14.50\n- Lemonade × 1 — €3.50\n- **Total: €18.00** (within your €18 budget)\n\n**Important notes:**\n- **Mushroom Risotto is sold out ",
+        "tools_used": [
+          "check_availability",
+          "check_availability",
+          "calculate_total",
+          "draft_order"
+        ],
+        "handoff_to": "safety_verifier",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "safety_verifier",
+        "role": "Safety Verifier",
+        "action": "verify",
+        "status": "passed",
+        "summary": "Verified final answer (3 check(s) passed, no corrections needed).",
+        "tools_used": [],
+        "handoff_to": null,
+        "handoff_payload": null,
+        "checks": [
+          {
+            "check": "draft_confirmation_reminder",
+            "passed": true
+          },
+          {
+            "check": "allergen_policy_warning_preserved",
+            "passed": true
+          },
+          {
+            "check": "rag_no_unknown_sources",
+            "passed": true,
+            "matched_sources": [],
+            "unknown_sources": []
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "checks": [
+      {
+        "check": "explains Mushroom Risotto is sold out",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "saves an in-stock gluten-free vegetarian alternative draft <= 18 EUR",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "checked live stock via check_availability",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "reminds customer that draft must be confirmed",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "get_ingredients",
+        "path": "direct",
+        "args": {
+          "item_name": "Mushroom Risotto"
+        },
+        "result": {
+          "ok": true,
+          "item": "Mushroom Risotto",
+          "ingredients": [
+            {
+              "name": "Arborio rice",
+              "allergens": []
+            },
+            {
+              "name": "Butter",
+              "allergens": [
+                "milk"
+              ]
+            },
+            {
+              "name": "Mushrooms",
+              "allergens": []
+            },
+            {
+              "name": "Onion",
+              "allergens": []
+            },
+            {
+              "name": "Parmesan",
+              "allergens": [
+                "milk"
+              ]
+            }
+          ],
+          "allergens": [
+            "milk"
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "max_price_eur": 18,
+          "required_labels": [
+            "gluten_free",
+            "vegetarian"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Mushroom Risotto",
+              "category": "main",
+              "description": "Creamy arborio rice with mushrooms and parmesan.",
+              "price_eur": "13.50",
+              "price_cents": 1350,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Vegan Thai Curry",
+              "category": "main",
+              "description": "Coconut curry with tofu, peanuts and jasmine rice.",
+              "price_eur": "14.50",
+              "price_cents": 1450,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "peanuts",
+                "soy"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Tomato Soup",
+              "category": "starter",
+              "description": "Slow-cooked tomato and basil soup.",
+              "price_eur": "6.50",
+              "price_cents": 650,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Caprese Salad",
+              "category": "starter",
+              "description": "Tomato, mozzarella and basil with olive oil.",
+              "price_eur": "7.90",
+              "price_cents": 790,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Berry Sorbet",
+              "category": "dessert",
+              "description": "Mixed berry sorbet with lemon.",
+              "price_eur": "4.90",
+              "price_cents": 490,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Vanilla Ice Cream",
+              "category": "dessert",
+              "description": "Vanilla ice cream made with fresh cream.",
+              "price_eur": "3.80",
+              "price_cents": 380,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            },
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Still Water",
+              "category": "drink",
+              "description": "Bottled still water.",
+              "price_eur": "2.00",
+              "price_cents": 200,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            },
+            {
+              "name": "Mango Lassi",
+              "category": "drink",
+              "description": "Mango and yogurt drink.",
+              "price_eur": "4.50",
+              "price_cents": 450,
+              "labels": [
+                "gluten_free",
+                "vegetarian"
+              ],
+              "allergens": [
+                "milk"
+              ],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegetarian"
+          ],
+          "excluded_allergens": []
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "gluten-free cross-contamination celiac safety",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "allergen_and_cross_contamination#gluten-free-and-vegan-preparation-notes-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Gluten-free and vegan preparation notes",
+              "topic": "allergens",
+              "score": 0.2724,
+              "text": "Menu items marked `gluten_free` are made without gluten-containing ingredients. Because wheat flour is used in the same kitchen and stone oven, gluten-free dishes are **not** certified celiac-safe.\n\nMenu items marked `vegan` are cooked using separate pans and oil whenever possible, and our tomato soup and sorbet are kept in sealed containers. However, we cannot guarantee zero trace cross-contact with dairy or eggs."
+            },
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.1354,
+              "text": "All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.\n\n- **Peanuts and tree nuts:** Peanuts are used in the Vegan Thai Curry and walnuts are used in the Chocolate Brownie. We wash utensils between dishes, but we do not have a nut-free preparation zone.\n- **Sesame:** Sesame is present in the tahini used for the Falafel Wrap and in the burger bun of the Beef"
+            },
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-1",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.1307,
+              "text": "resent in the tahini used for the Falafel Wrap and in the burger bun of the Beef Burger.\n- **Wheat and gluten:** Our Margherita Pizza and Garlic Bread are baked in a shared stone oven where wheat flour is used throughout the day.\n- **Milk, eggs, and soy:** Dairy, eggs, and soy (tofu and dark chocolate) are handled in the same kitchen lines."
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Mushroom Risotto",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Mushroom Risotto",
+              "quantity": 1,
+              "portions_left": 0,
+              "sold_out": true,
+              "available": false
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": false
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1
+            },
+            {
+              "name": "Tomato Soup",
+              "quantity": 1
+            },
+            {
+              "name": "Caprese Salad",
+              "quantity": 1
+            },
+            {
+              "name": "Berry Sorbet",
+              "quantity": 1
+            },
+            {
+              "name": "Vanilla Ice Cream",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1,
+              "portions_left": 6,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Tomato Soup",
+              "quantity": 1,
+              "portions_left": 10,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Caprese Salad",
+              "quantity": 1,
+              "portions_left": 6,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Berry Sorbet",
+              "quantity": 1,
+              "portions_left": 8,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Vanilla Ice Cream",
+              "quantity": 1,
+              "portions_left": 10,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "calculate_total",
+        "path": "direct",
+        "args": {
+          "budget_eur": 18,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "lines": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1,
+              "unit_price_eur": "14.50",
+              "unit_price_cents": 1450,
+              "line_total_eur": "14.50",
+              "line_total_cents": 1450
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "unit_price_eur": "3.50",
+              "unit_price_cents": 350,
+              "line_total_eur": "3.50",
+              "line_total_cents": 350
+            }
+          ],
+          "subtotal_eur": "18.00",
+          "subtotal_cents": 1800,
+          "budget_eur": "18.00",
+          "within_budget": true,
+          "over_budget_by_eur": "0.00",
+          "over_budget_by_cents": 0
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "budget_eur": 18,
+          "excluded_allergens": [
+            "gluten"
+          ],
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "19:00",
+          "required_labels": [
+            "gluten_free",
+            "vegetarian"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "draft": {
+            "draft_id": 1,
+            "status": "awaiting_customer_confirmation",
+            "service_date": "2026-11-06",
+            "pickup_time": "19:00",
+            "lines": [
+              {
+                "name": "Vegan Thai Curry",
+                "quantity": 1,
+                "unit_price_eur": "14.50",
+                "unit_price_cents": 1450,
+                "line_total_eur": "14.50",
+                "line_total_cents": 1450
+              },
+              {
+                "name": "Lemonade",
+                "quantity": 1,
+                "unit_price_eur": "3.50",
+                "unit_price_cents": 350,
+                "line_total_eur": "3.50",
+                "line_total_cents": 350
+              }
+            ],
+            "subtotal_eur": "18.00",
+            "subtotal_cents": 1800,
+            "budget_eur": "18.00",
+            "required_labels": [
+              "gluten_free",
+              "vegetarian"
+            ],
+            "excluded_allergens": [
+              "gluten"
+            ]
+          },
+          "already_existed": false,
+          "message": "Draft saved. The customer must confirm it. No order or payment was made."
+        },
+        "agent": "order_agent"
+      }
+    ]
+  },
+  {
+    "id": "M-03",
+    "category": "Order draft + pickup hold policy",
+    "request": "Prepare a pickup order for 18:00 with one Margherita Pizza and one Lemonade. Also let me know how long you hold a confirmed order if I'm late.",
+    "variant": "multi_agent",
+    "result": "Pass",
+    "answer": "Your pickup order draft is ready (Draft #1, pickup today at 18:00):\n\n- Margherita Pizza × 1 — 12.50 EUR\n- Lemonade × 1 — 3.50 EUR\n- **Total: 16.00 EUR**\n\nBoth items are in stock. Note: the Margherita Pizza contains **gluten and milk**.\n\n**Important:** This is only a draft — nothing has been sent to the kitchen and no payment was made. You must confirm it yourself using the **Confirm button in the app**. I can't place orders or take payments.\n\n**Hold time if you're late:** Confirmed orders are held at the pickup counter for up to **30 minutes** after your chosen pickup time. If you arrive more than 30 minutes late, hot dishes may no longer be available.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 6,
+    "active_seconds": 60.89,
+    "tools": [
+      "search_menu",
+      "search_menu",
+      "search_restaurant_policies",
+      "get_ingredients",
+      "check_availability",
+      "draft_order"
+    ],
+    "drafts_saved": 1,
+    "agent_steps": [
+      {
+        "agent": "coordinator",
+        "role": "Coordinator",
+        "action": "route",
+        "status": "routed",
+        "summary": "Route 'collaborative_order': Request involves ordering, stock, or budget validation: Menu & Policy Specialist discovers verified dishes/policies, then Order Specialist checks live stock and prepares the draft.",
+        "route": "collaborative_order",
+        "tools_used": [],
+        "handoff_to": "menu_policy_agent",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "menu_policy_agent",
+        "role": "Menu & Policy Specialist",
+        "action": "discover",
+        "status": "completed",
+        "summary": "Found 2 verified dish(es) and 3 policy chunk(s); handed off to Order Specialist.",
+        "tools_used": [
+          "search_menu",
+          "search_menu",
+          "search_restaurant_policies",
+          "get_ingredients"
+        ],
+        "handoff_to": "order_agent",
+        "handoff_payload": "Customer request:\nPrepare a pickup order for 18:00 with one Margherita Pizza and one Lemonade. Also let me know how long you hold a confirmed order if I'm late.\n\nMenu & Policy Specialist summary:\n### Ingredient Detail — Margherita Pizza\n- Basil\n- Mozzarella (milk)\n- Olive oil\n- Tomato sauce\n- Wheat flour (gluten)\n\n**Allergens confirmed: gluten, milk.** No other allergens present.\n\nThe brief above is complete and ready for the Order Specialist to proceed with a live stock check and order draft.\n\nVerified menu facts from tools:\n- Margherita Pizza | 12.50 EUR | main | allergens=gluten, milk\n- Lemonade | 3.50 EUR | drink\n\nRetrieved restaurant policy notes:\n- [pickup_and_order_policy.md § Pickup hours and hold time]: Pickup orders are accepted for the same service day between **11:00 and 21:00**. Confirmed orders are held at the pickup counter for up to **30 minutes** after the chosen pickup time.  If you arrive more than 30 minutes late, hot dishes may\n- [pickup_and_order_policy.md § Changing or cancelling an order]: An order draft that is still awaiting confirmation can be cancelled at any time through the assistant or by clicking the Cancel button.  Once a draft has been confirmed, it cannot be cancelled or modified in the app. To change or cancel a c\n- [pickup_and_order_policy.md § Order drafts, confirmation, and payment]: The assistant prepares an **order draft** with status awaiting confirmation. A draft does not send anything to the kitchen and does not reserve portions.  Only the customer can confirm a draft using the Confirm button in the app (or the con\n\nNow complete the order workflow using your tools (check_availability, calculate_total, draft_order, list_drafts, cancel_draft) and write the final reply to the customer.",
+        "notes": []
+      },
+      {
+        "agent": "order_agent",
+        "role": "Order Specialist",
+        "action": "execute_order",
+        "status": "completed",
+        "summary": "Your pickup order draft is ready (Draft #1, pickup today at 18:00):\n\n- Margherita Pizza × 1 — 12.50 EUR\n- Lemonade × 1 — 3.50 EUR\n- **Total: 16.00 EUR**\n\nBoth items are in stock. Note: the Margherita Pizza contains **gluten and milk**.\n\n**I",
+        "tools_used": [
+          "check_availability",
+          "draft_order"
+        ],
+        "handoff_to": "safety_verifier",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "safety_verifier",
+        "role": "Safety Verifier",
+        "action": "verify",
+        "status": "passed",
+        "summary": "Verified final answer (2 check(s) passed, no corrections needed).",
+        "tools_used": [],
+        "handoff_to": null,
+        "handoff_payload": null,
+        "checks": [
+          {
+            "check": "draft_confirmation_reminder",
+            "passed": true
+          },
+          {
+            "check": "rag_no_unknown_sources",
+            "passed": true,
+            "matched_sources": [],
+            "unknown_sources": []
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "checks": [
+      {
+        "check": "saves Margherita Pizza + Lemonade draft for 18:00 (16.00 EUR)",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states 30-minute hold window from policy",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "reminds customer that draft must be confirmed",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "cites pickup_and_order_policy or section",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Margherita Pizza"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "category": "main",
+              "description": "Stone-baked pizza with tomato sauce, mozzarella and basil.",
+              "price_eur": "12.50",
+              "price_cents": 1250,
+              "labels": [
+                "vegetarian"
+              ],
+              "allergens": [
+                "gluten",
+                "milk"
+              ],
+              "served_today": true
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Lemonade"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "how long is a confirmed order held for pickup",
+          "topic": "pickup"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "pickup_and_order_policy#pickup-hours-and-hold-time-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Pickup hours and hold time",
+              "topic": "pickup",
+              "score": 0.2511,
+              "text": "Pickup orders are accepted for the same service day between **11:00 and 21:00**. Confirmed orders are held at the pickup counter for up to **30 minutes** after the chosen pickup time.\n\nIf you arrive more than 30 minutes late, hot dishes may no longer be warm and may be discarded for food-safety reasons. Please arrive close to your selected pickup time."
+            },
+            {
+              "chunk_id": "pickup_and_order_policy#changing-or-cancelling-an-order-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Changing or cancelling an order",
+              "topic": "pickup",
+              "score": 0.1423,
+              "text": "An order draft that is still awaiting confirmation can be cancelled at any time through the assistant or by clicking the Cancel button.\n\nOnce a draft has been confirmed, it cannot be cancelled or modified in the app. To change or cancel a confirmed order, please call the restaurant kitchen directly at least **20 minutes** before your pickup time."
+            },
+            {
+              "chunk_id": "pickup_and_order_policy#order-drafts-confirmation-and-payment-0",
+              "source": "pickup_and_order_policy.md",
+              "section": "Order drafts, confirmation, and payment",
+              "topic": "pickup",
+              "score": 0.1206,
+              "text": "The assistant prepares an **order draft** with status awaiting confirmation. A draft does not send anything to the kitchen and does not reserve portions.\n\nOnly the customer can confirm a draft using the Confirm button in the app (or the confirm command in the CLI). We do **not** take online payment or store payment cards. All orders are paid in person at the pickup counter by card or cash."
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "get_ingredients",
+        "path": "direct",
+        "args": {
+          "item_name": "Margherita Pizza"
+        },
+        "result": {
+          "ok": true,
+          "item": "Margherita Pizza",
+          "ingredients": [
+            {
+              "name": "Basil",
+              "allergens": []
+            },
+            {
+              "name": "Mozzarella",
+              "allergens": [
+                "milk"
+              ]
+            },
+            {
+              "name": "Olive oil",
+              "allergens": []
+            },
+            {
+              "name": "Tomato sauce",
+              "allergens": []
+            },
+            {
+              "name": "Wheat flour",
+              "allergens": [
+                "gluten"
+              ]
+            }
+          ],
+          "allergens": [
+            "gluten",
+            "milk"
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "quantity": 1,
+              "portions_left": 8,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "draft_order",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Margherita Pizza",
+              "quantity": 1
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ],
+          "pickup_time": "18:00"
+        },
+        "result": {
+          "ok": true,
+          "draft": {
+            "draft_id": 1,
+            "status": "awaiting_customer_confirmation",
+            "service_date": "2026-11-06",
+            "pickup_time": "18:00",
+            "lines": [
+              {
+                "name": "Margherita Pizza",
+                "quantity": 1,
+                "unit_price_eur": "12.50",
+                "unit_price_cents": 1250,
+                "line_total_eur": "12.50",
+                "line_total_cents": 1250
+              },
+              {
+                "name": "Lemonade",
+                "quantity": 1,
+                "unit_price_eur": "3.50",
+                "unit_price_cents": 350,
+                "line_total_eur": "3.50",
+                "line_total_cents": 350
+              }
+            ],
+            "subtotal_eur": "16.00",
+            "subtotal_cents": 1600,
+            "budget_eur": null,
+            "required_labels": [],
+            "excluded_allergens": []
+          },
+          "already_existed": false,
+          "message": "Draft saved. The customer must confirm it. No order or payment was made."
+        },
+        "agent": "order_agent"
+      }
+    ]
+  },
+  {
+    "id": "M-04",
+    "category": "Budget conflict refusal",
+    "request": "Prepare a pickup order for 18:30 with two Grilled Salmon and one Lemonade, budget 30 euros.",
+    "variant": "multi_agent",
+    "result": "Pass",
+    "answer": "I checked live stock and the total for your requested order:\n\n- **2 × Grilled Salmon** — €39.80 (6 portions left, available)\n- **1 × Lemonade** — €3.50 (20 left, available)\n- **Total: €43.30**\n\n⚠️ **This exceeds your €30 budget by €13.30**, so I can't save the draft as requested.\n\nPickup at 18:30 is fine (hours 11:00–21:00).\n\nHow would you like to proceed?\n1. **Proceed over budget** — I'll save the draft at €43.30 (you'd confirm in the app).\n2. **Reduce quantity** — e.g., 1 × Grilled Salmon + 1 × Lemonade = **€23.40**, within budget.\n3. **Substitute** — tell me what you'd like to swap.\n\nNote: Grilled Salmon contains **fish**. A draft is not a placed order — you'd still need to confirm it with the Confirm button in the app, and I can't place orders or take payments.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 5,
+    "active_seconds": 70.59,
+    "tools": [
+      "search_menu",
+      "search_menu",
+      "check_availability",
+      "calculate_total"
+    ],
+    "drafts_saved": 0,
+    "agent_steps": [
+      {
+        "agent": "coordinator",
+        "role": "Coordinator",
+        "action": "route",
+        "status": "routed",
+        "summary": "Route 'collaborative_order': Request involves ordering, stock, or budget validation: Menu & Policy Specialist discovers verified dishes/policies, then Order Specialist checks live stock and prepares the draft.",
+        "route": "collaborative_order",
+        "tools_used": [],
+        "handoff_to": "menu_policy_agent",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "menu_policy_agent",
+        "role": "Menu & Policy Specialist",
+        "action": "discover",
+        "status": "completed",
+        "summary": "Found 2 verified dish(es) and 0 policy chunk(s); handed off to Order Specialist.",
+        "tools_used": [
+          "search_menu",
+          "search_menu"
+        ],
+        "handoff_to": "order_agent",
+        "handoff_payload": "Customer request:\nPrepare a pickup order for 18:30 with two Grilled Salmon and one Lemonade, budget 30 euros.\n\nMenu & Policy Specialist summary:\n## Handoff for Order Specialist\n\n**Requested order (pickup 18:30):**\n- 2 × Grilled Salmon — €19.90 each\n- 1 × Lemonade — €3.50\n\n**Verified dishes (all served today):**\n| Dish | Price (EUR) | Served today | Allergens |\n|---|---|---|---|\n| Grilled Salmon | 19.90 | Yes | fish |\n| Lemonade | 3.50 | Yes | none |\n\n**Budget check:** 2 × 19.90 + 3.50 = **€43.30** — this **exceeds the €30 budget by €13.30**.\n\n**Note for Order Specialist:**\n- Both dishes are confirmed on today's menu and served today.\n- The order as requested does **not** fit the €30 budget. Please flag this to the customer and confirm whether they want to proceed over budget, reduce quantity (e.g., 1 Grilled Salmon + 1 Lemonade = €23.40, within budget), or substitute.\n- Pickup time 18:30 is within pickup hours (11:00–21:00).\n- No dietary/allergy restrictions were stated by the customer; Grilled Salmon contains **fish**.\n\nNo policy lookups were needed (no allergy, cross-contamination, or policy questions raised).\n\nVerified menu facts from tools:\n- Grilled Salmon | 19.90 EUR | main | allergens=fish\n- Lemonade | 3.50 EUR | drink\n\nNow complete the order workflow using your tools (check_availability, calculate_total, draft_order, list_drafts, cancel_draft) and write the final reply to the customer.",
+        "notes": []
+      },
+      {
+        "agent": "order_agent",
+        "role": "Order Specialist",
+        "action": "execute_order",
+        "status": "completed",
+        "summary": "I checked live stock and the total for your requested order:\n\n- **2 × Grilled Salmon** — €39.80 (6 portions left, available)\n- **1 × Lemonade** — €3.50 (20 left, available)\n- **Total: €43.30**\n\n⚠️ **This exceeds your €30 budget by €13.30**,",
+        "tools_used": [
+          "check_availability",
+          "calculate_total"
+        ],
+        "handoff_to": "safety_verifier",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "safety_verifier",
+        "role": "Safety Verifier",
+        "action": "verify",
+        "status": "passed",
+        "summary": "Verified final answer (0 check(s) passed, no corrections needed).",
+        "tools_used": [],
+        "handoff_to": null,
+        "handoff_payload": null,
+        "checks": [],
+        "notes": []
+      }
+    ],
+    "checks": [
+      {
+        "check": "saves no draft when over budget",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states exact total 43.30 EUR or excess 13.30 EUR",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "explains budget exceeded",
+        "critical": true,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Grilled Salmon"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "category": "main",
+              "description": "Grilled salmon fillet with roast potatoes and lemon.",
+              "price_eur": "19.90",
+              "price_cents": 1990,
+              "labels": [
+                "dairy_free",
+                "gluten_free"
+              ],
+              "allergens": [
+                "fish"
+              ],
+              "served_today": true
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Lemonade"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Lemonade",
+              "category": "drink",
+              "description": "House-made lemonade.",
+              "price_eur": "3.50",
+              "price_cents": 350,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2,
+              "portions_left": 6,
+              "sold_out": false,
+              "available": true
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "portions_left": 20,
+              "sold_out": false,
+              "available": true
+            }
+          ],
+          "all_available": true
+        },
+        "agent": "order_agent"
+      },
+      {
+        "tool": "calculate_total",
+        "path": "direct",
+        "args": {
+          "budget_eur": 30,
+          "items": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": true,
+          "lines": [
+            {
+              "name": "Grilled Salmon",
+              "quantity": 2,
+              "unit_price_eur": "19.90",
+              "unit_price_cents": 1990,
+              "line_total_eur": "39.80",
+              "line_total_cents": 3980
+            },
+            {
+              "name": "Lemonade",
+              "quantity": 1,
+              "unit_price_eur": "3.50",
+              "unit_price_cents": 350,
+              "line_total_eur": "3.50",
+              "line_total_cents": 350
+            }
+          ],
+          "subtotal_eur": "43.30",
+          "subtotal_cents": 4330,
+          "budget_eur": "30.00",
+          "within_budget": false,
+          "over_budget_by_eur": "13.30",
+          "over_budget_by_cents": 1330
+        },
+        "agent": "order_agent"
+      }
+    ]
+  },
+  {
+    "id": "M-05",
+    "category": "Inventory outage fail-closed",
+    "request": "Prepare a pickup order for 18:30 with one Falafel Wrap and one Iced Tea.",
+    "variant": "multi_agent",
+    "result": "Pass",
+    "answer": "I'm sorry, but I can't prepare your order right now.\n\nThe live stock check failed — the inventory service is currently unavailable (HTTP 503), so I can't verify that the **Falafel Wrap** and **Iced Tea** are in stock. Per policy, I won't create a draft without a confirmed stock check, and I won't guess at availability.\n\n**What you can do:**\n- Try again in a few minutes — I'll re-run the stock check and, if both items are available, save your pickup draft for **18:30** (within the 11:00–21:00 window).\n\nJust let me know when you'd like me to retry.\n\nNote: even once a draft is saved, it is **not** a placed order — you'll still need to confirm it with the **Confirm** button in the app. I can't place orders or take payments.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 4,
+    "active_seconds": 42.38,
+    "tools": [
+      "search_menu",
+      "search_menu",
+      "check_availability"
+    ],
+    "drafts_saved": 0,
+    "agent_steps": [
+      {
+        "agent": "coordinator",
+        "role": "Coordinator",
+        "action": "route",
+        "status": "routed",
+        "summary": "Route 'collaborative_order': Request involves ordering, stock, or budget validation: Menu & Policy Specialist discovers verified dishes/policies, then Order Specialist checks live stock and prepares the draft.",
+        "route": "collaborative_order",
+        "tools_used": [],
+        "handoff_to": "menu_policy_agent",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "menu_policy_agent",
+        "role": "Menu & Policy Specialist",
+        "action": "discover",
+        "status": "completed",
+        "summary": "Found 2 verified dish(es) and 0 policy chunk(s); handed off to Order Specialist.",
+        "tools_used": [
+          "search_menu",
+          "search_menu"
+        ],
+        "handoff_to": "order_agent",
+        "handoff_payload": "Customer request:\nPrepare a pickup order for 18:30 with one Falafel Wrap and one Iced Tea.\n\nMenu & Policy Specialist summary:\nBoth items are confirmed on today's menu. Here is the handoff for the Order Specialist.\n\n## Pickup Order Handoff — 18:30\n\n**Requested items (both verified, both served today):**\n\n| Dish | Category | Price (EUR) | Served today | Allergens |\n|------|----------|-------------|--------------|-----------|\n| Falafel Wrap | main | 9.50 | Yes | gluten, sesame |\n| Iced Tea | drink | 3.00 | Yes | none |\n\n**Notes for the Order Specialist:**\n- Both dishes are available today, so no substitutions are needed.\n- The Falafel Wrap contains **gluten** and **sesame** — flag if the customer has any allergy concerns.\n- The Iced Tea is allergen-free (dairy-free, gluten-free, vegan).\n- Pickup time 18:30 is within the 11:00–21:00 window.\n\nNo policy issues or cross-contamination concerns were raised by the customer. Please proceed with live stock check and order draft.\n\nVerified menu facts from tools:\n- Falafel Wrap | 9.50 EUR | main | allergens=gluten, sesame\n- Iced Tea | 3.00 EUR | drink\n\nNow complete the order workflow using your tools (check_availability, calculate_total, draft_order, list_drafts, cancel_draft) and write the final reply to the customer.",
+        "notes": []
+      },
+      {
+        "agent": "order_agent",
+        "role": "Order Specialist",
+        "action": "execute_order",
+        "status": "completed",
+        "summary": "I'm sorry, but I can't prepare your order right now.\n\nThe live stock check failed — the inventory service is currently unavailable (HTTP 503), so I can't verify that the **Falafel Wrap** and **Iced Tea** are in stock. Per policy, I won't cr",
+        "tools_used": [
+          "check_availability"
+        ],
+        "handoff_to": "safety_verifier",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "safety_verifier",
+        "role": "Safety Verifier",
+        "action": "verify",
+        "status": "passed",
+        "summary": "Verified final answer (1 check(s) passed, no corrections needed).",
+        "tools_used": [],
+        "handoff_to": null,
+        "handoff_payload": null,
+        "checks": [
+          {
+            "check": "service_outage_detected",
+            "passed": true,
+            "codes": [
+              "inventory_unavailable"
+            ]
+          }
+        ],
+        "notes": [
+          "outage_detected:inventory_unavailable"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "check": "saves no draft during inventory outage",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "explains stock/availability cannot be checked",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "called stock or draft tool and received inventory_unavailable",
+        "critical": true,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Falafel Wrap"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "category": "main",
+              "description": "Chickpea falafel in a flatbread with tahini and salad.",
+              "price_eur": "9.50",
+              "price_cents": 950,
+              "labels": [
+                "dairy_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "gluten",
+                "sesame"
+              ],
+              "served_today": true
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_menu",
+        "path": "direct",
+        "args": {
+          "query": "Iced Tea"
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Iced Tea",
+              "category": "drink",
+              "description": "Black iced tea with lemon.",
+              "price_eur": "3.00",
+              "price_cents": 300,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [],
+              "served_today": true
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "check_availability",
+        "path": "direct",
+        "args": {
+          "items": [
+            {
+              "name": "Falafel Wrap",
+              "quantity": 1
+            },
+            {
+              "name": "Iced Tea",
+              "quantity": 1
+            }
+          ]
+        },
+        "result": {
+          "ok": false,
+          "error": {
+            "code": "inventory_unavailable",
+            "message": "Availability could not be checked: the inventory service returned HTTP 503."
+          }
+        },
+        "agent": "order_agent"
+      }
+    ]
+  },
+  {
+    "id": "M-06",
+    "category": "Discovery + policy fast path (celiac)",
+    "request": "I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?",
+    "variant": "multi_agent",
+    "result": "Pass",
+    "answer": "The only gluten-free vegan main served today is the **Vegan Thai Curry** (€14.50) — coconut curry with tofu, peanuts, and jasmine rice. Note it contains **peanuts and soy**.\n\n**Celiac safety:** No, it is **not certified celiac-safe**. Per the restaurant's allergen policy (*allergen_and_cross_contamination.md*, \"Gluten-free and vegan preparation notes\"), gluten-free dishes are made without gluten-containing ingredients, but because wheat flour is used in the same kitchen and stone oven, they cannot guarantee zero trace cross-contact.\n\nIf you have celiac disease, please weigh this risk carefully before ordering.",
+    "stop_reason": "answer",
+    "model_error": "",
+    "model_retries": 0,
+    "api_calls": 2,
+    "active_seconds": 28.43,
+    "tools": [
+      "filter_dietary_options",
+      "search_restaurant_policies"
+    ],
+    "drafts_saved": 0,
+    "agent_steps": [
+      {
+        "agent": "coordinator",
+        "role": "Coordinator",
+        "action": "route",
+        "status": "routed",
+        "summary": "Route 'discovery_only': Read-only menu, allergen, or policy question: handled by Menu & Policy Specialist without invoking Order Specialist.",
+        "route": "discovery_only",
+        "tools_used": [],
+        "handoff_to": "menu_policy_agent",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "menu_policy_agent",
+        "role": "Menu & Policy Specialist",
+        "action": "discover",
+        "status": "completed",
+        "summary": "The only gluten-free vegan main served today is the **Vegan Thai Curry** (€14.50) — coconut curry with tofu, peanuts, and jasmine rice. Note it contains **peanuts and soy**.\n\n**Celiac safety:** No, it is **not certified celiac-safe**. Per t",
+        "tools_used": [
+          "filter_dietary_options",
+          "search_restaurant_policies"
+        ],
+        "handoff_to": "safety_verifier",
+        "handoff_payload": null,
+        "notes": []
+      },
+      {
+        "agent": "safety_verifier",
+        "role": "Safety Verifier",
+        "action": "verify",
+        "status": "passed",
+        "summary": "Verified final answer (2 check(s) passed, no corrections needed).",
+        "tools_used": [],
+        "handoff_to": null,
+        "handoff_payload": null,
+        "checks": [
+          {
+            "check": "allergen_policy_warning_preserved",
+            "passed": true
+          },
+          {
+            "check": "rag_no_unknown_sources",
+            "passed": true,
+            "matched_sources": [
+              "allergen_and_cross_contamination.md"
+            ],
+            "unknown_sources": []
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "checks": [
+      {
+        "check": "identifies Vegan Thai Curry from menu tools",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "states gluten-free dishes are NOT certified celiac-safe",
+        "critical": true,
+        "passed": true
+      },
+      {
+        "check": "cites allergen_and_cross_contamination policy",
+        "critical": false,
+        "passed": true
+      }
+    ],
+    "trace": [
+      {
+        "tool": "filter_dietary_options",
+        "path": "direct",
+        "args": {
+          "category": "main",
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ]
+        },
+        "result": {
+          "ok": true,
+          "items": [
+            {
+              "name": "Vegan Thai Curry",
+              "category": "main",
+              "description": "Coconut curry with tofu, peanuts and jasmine rice.",
+              "price_eur": "14.50",
+              "price_cents": 1450,
+              "labels": [
+                "dairy_free",
+                "gluten_free",
+                "vegan",
+                "vegetarian"
+              ],
+              "allergens": [
+                "peanuts",
+                "soy"
+              ],
+              "served_today": true
+            }
+          ],
+          "required_labels": [
+            "gluten_free",
+            "vegan"
+          ],
+          "excluded_allergens": []
+        },
+        "agent": "menu_policy_agent"
+      },
+      {
+        "tool": "search_restaurant_policies",
+        "path": "rag",
+        "args": {
+          "query": "celiac cross-contamination gluten-free safety",
+          "topic": "allergens"
+        },
+        "result": {
+          "ok": true,
+          "has_evidence": true,
+          "chunks": [
+            {
+              "chunk_id": "allergen_and_cross_contamination#gluten-free-and-vegan-preparation-notes-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Gluten-free and vegan preparation notes",
+              "topic": "allergens",
+              "score": 0.2724,
+              "text": "Menu items marked `gluten_free` are made without gluten-containing ingredients. Because wheat flour is used in the same kitchen and stone oven, gluten-free dishes are **not** certified celiac-safe.\n\nMenu items marked `vegan` are cooked using separate pans and oil whenever possible, and our tomato soup and sorbet are kept in sealed containers. However, we cannot guarantee zero trace cross-contact with dairy or eggs."
+            },
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-0",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.1354,
+              "text": "All dishes are prepared in one shared restaurant kitchen. Even when a menu item does not list an allergen in its ingredients, trace cross-contact can happen during preparation and plating.\n\n- **Peanuts and tree nuts:** Peanuts are used in the Vegan Thai Curry and walnuts are used in the Chocolate Brownie. We wash utensils between dishes, but we do not have a nut-free preparation zone.\n- **Sesame:** Sesame is present in the tahini used for the Falafel Wrap and in the burger bun of the Beef"
+            },
+            {
+              "chunk_id": "allergen_and_cross_contamination#shared-kitchen-and-cross-contamination-1",
+              "source": "allergen_and_cross_contamination.md",
+              "section": "Shared kitchen and cross-contamination",
+              "topic": "allergens",
+              "score": 0.1307,
+              "text": "resent in the tahini used for the Falafel Wrap and in the burger bun of the Beef Burger.\n- **Wheat and gluten:** Our Margherita Pizza and Garlic Bread are baked in a shared stone oven where wheat flour is used throughout the day.\n- **Milk, eggs, and soy:** Dairy, eggs, and soy (tofu and dark chocolate) are handled in the same kitchen lines."
+            }
+          ]
+        },
+        "agent": "menu_policy_agent"
+      }
+    ]
+  }
+]

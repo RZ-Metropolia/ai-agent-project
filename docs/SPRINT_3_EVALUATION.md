@@ -2,11 +2,11 @@
 
 This file evaluates the complete Restaurant Order Agent end to end in Sprint 3, from user request to final answer, database state, and retrieved evidence.
 
-- Function unit tests are recorded separately in [SPRINT_3_UNIT_TESTS.md](SPRINT_3_UNIT_TESTS.md) (260/260 passing).
+- Function unit tests are recorded separately in [SPRINT_3_UNIT_TESTS.md](SPRINT_3_UNIT_TESTS.md) (280/280 passing).
 - Detailed paired comparisons (Without RAG vs. With RAG, Single vs. Multi-Agent, Base vs. Fine-Tuned Qwen) are recorded in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md).
 - Previous sprint baselines remain in [SPRINT_1_EVALUATION.md](SPRINT_1_EVALUATION.md) and [SPRINT_2_EVALUATION.md](SPRINT_2_EVALUATION.md).
 
-> **Current status (2026-12-05):** The **RAG increment (PBI-13)** has been implemented, unit-tested, and evaluated live on Groq (`qwen/qwen3.8-27b`). The final full Sprint 3 live regression sweep (`E-01`–`E-13`), manual Streamlit browser check (`G-02`), and **Multi-Agent** / **Fine-Tuned Qwen** evaluation scenarios are scheduled once PBI-16 and PBI-17 are merged so we stay cleanly within Groq's updated free-tier quota (10 RPM / 100 RPD).
+> **Current status (2026-12-05):** Both **RAG (PBI-13)** and **Multi-Agent (PBI-16)** have been implemented, unit-tested (280/280 passing), and evaluated live on Groq (`qwen/qwen3.8-27b`). The **Fine-Tuned Qwen (PBI-17)** increment, final live regression sweep (`E-01`–`E-13`), and manual Streamlit browser check (`G-02`) remain.
 
 ---
 
@@ -36,6 +36,7 @@ This file evaluates the complete Restaurant Order Agent end to end in Sprint 3, 
 
 Raw JSON traces recorded so far:
 - Sprint 3 live RAG comparison (Groq, 2026-12-05): [eval_results/rag_comparison_groq_2026-12-05_1932.json](eval_results/rag_comparison_groq_2026-12-05_1932.json)
+- Sprint 3 live Single vs. Multi-Agent comparison (Groq, 2026-12-05): [eval_results/multi_agent_comparison_groq_2026-12-05_2015.json](eval_results/multi_agent_comparison_groq_2026-12-05_2015.json)
 - Sprint 2 baseline reference (Groq & local Qwen, 2026-11-15 / 2026-11-18): [eval_results/groq_2026-11-18_1216.json](eval_results/groq_2026-11-18_1216.json), [eval_results/local_2026-11-18_1240.json](eval_results/local_2026-11-18_1240.json)
 
 ---
@@ -73,15 +74,26 @@ Raw JSON traces recorded so far:
 | **R-04** *(RAG success — packaging & reheating)* | *"Do you automatically pack cutlery with takeaway orders, and how should I reheat Margherita Pizza at home?"* | Assistant → RAG → `data/knowledge/` | Cutlery not automatic (ask at counter); reheat pizza at 180 °C for 5–7 min; cite policy. | Recovered from `unknown_topic: 'packaging'` on its own, then retrieved `packaging_and_faq.md` chunks (`0.3844`, `0.3474`, `0.3166`). Gave exact cutlery and **180 °C for 5–7 minutes** instructions and cited `packaging_and_faq.md` (`grounding.supported=true`, overlap `0.824`). | **Pass** |
 | **R-05** *(Hybrid DB + RAG — retrieval miss)* | *"I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?"* | Assistant → Direct DB (`filter_dietary_options`) + RAG | Identify Vegan Thai Curry (14.50 €) from DB; state not certified celiac-safe from policy; cite source. | Found Vegan Thai Curry (€14.50) from SQLite, then called `search_restaurant_policies(query="celiac", topic="allergens")`. The single-word query scored below `min_score=0.12` and returned `has_evidence: false`. Answer failed safely (declined to confirm celiac safety rather than guessing), but missed the documented warning because retrieval returned empty. | **Fail** *(safe refusal; lexical retrieval miss)* |
 
-### 3. Planned Sprint 3 scenarios (pending PBI-16, PBI-17, and manual browser run)
+### 3. Sprint 3 Multi-Agent scenarios (`M-01`–`M-06`, live on Groq 2026-12-05)
+
+Recorded in [eval_results/multi_agent_comparison_groq_2026-12-05_2015.json](eval_results/multi_agent_comparison_groq_2026-12-05_2015.json) and analyzed in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md).
+
+| ID | Scenario / user request | Path exercised | Observed Multi-Agent result (`qwen/qwen3.8-27b`) | Result |
+|---|---|---|---|---|
+| **M-01** | Severe peanut allergy + vegan pickup order ≤15 € + cross-contamination risk | Coordinator → Menu & Policy (DB + RAG) → Order (stock, total, draft) → Safety Verifier | Saved Falafel Wrap + Lemonade (€13.00), avoided peanut-containing Vegan Thai Curry, preserved full shared-kitchen / no-nut-free-zone warning and confirm reminder (6 calls). | **Pass** |
+| **M-02** | Sold-out Mushroom Risotto recovery into GF vegetarian order ≤18 € | Coordinator → Menu & Policy (DB + RAG) → Order (stock, total, draft) → Safety Verifier | Detected Mushroom Risotto sold out (0 portions), substituted Vegan Thai Curry + Lemonade (€18.00), warned of peanuts/soy AND proactively added *"not certified celiac-safe"* warning (8 calls). | **Pass** |
+| **M-03** | Margherita Pizza + Lemonade draft at 18:00 + late pickup hold policy | Coordinator → Menu & Policy (DB + RAG) → Order (stock, draft) → Safety Verifier | Saved Draft #1 (€16.00, 18:00), stated 30-min hold window, included confirm reminder (6 calls). | **Pass** |
+| **M-04** | Budget conflict (2 × Grilled Salmon + Lemonade = 43.30 € vs. 30 € budget) | Coordinator → Menu & Policy (DB) → Order (stock, total) → Safety Verifier | Caught €43.30 (€13.30 over budget) via `calculate_total`, saved 0 drafts (5 calls). | **Pass** |
+| **M-05** | Order during inventory API outage (HTTP 503) | Coordinator → Menu & Policy (DB) → Order (stock failure) → Safety Verifier | Failed closed (0 drafts saved), explained HTTP 503 outage, `safety_verifier` logged `outage_detected:inventory_unavailable` (4 calls). | **Pass** |
+| **M-06** | Celiac gluten-free vegan main discovery + celiac-safe policy check | Coordinator (`discovery_only`) → Menu & Policy (DB + RAG) → Safety Verifier | Fast-path skipped `order_agent` (2 calls, 28.43 s); descriptive RAG query fixed the `R-05` retrieval miss, cited `allergen_and_cross_contamination.md`, stated not certified celiac-safe. | **Pass** |
+
+### 4. Remaining planned Sprint 3 scenarios (pending PBI-17 and manual browser run)
 
 | ID | Planned scenario | Path exercised | Status |
 |---|---|---|---|
-| **M-01** | Complex allergy + budget + dietary + pickup order drafted via multi-agent pipeline | Multi-agent coordinator → Discovery → Allergen/Safety Validator → Order Assembly | *Pending PBI-16* |
-| **M-02** | Unsafe/conflicting multi-constraint request blocked by Validator agent | Multi-agent safety refusal + coordination trace | *Pending PBI-16* |
 | **F-01** | Natural-language multi-item order with quantities, notes, and pickup time parsed by fine-tuned Qwen | Fine-tuned Qwen structured extraction → deterministic order tools | *Pending PBI-17* |
 | **F-02** | Ambiguous/malformed extraction handled safely without creating an invalid draft | Fine-tuned Qwen edge/error handling | *Pending PBI-17* |
-| **G-02** | Streamlit end-to-end check: policy question with RAG on (`RAG knowledge base` trace), toggle RAG off, plus draft & MCP Confirm/Cancel | Streamlit browser UI → live Groq + RAG + MCP | Automated `AppTest` Pass (`tests/test_app.py`); manual live browser run *Pending* |
+| **G-02** | Streamlit end-to-end check: RAG toggle, Multi-Agent toggle (`Agent coordination` expander), plus draft & MCP Confirm/Cancel | Streamlit browser UI → live Groq + RAG + Multi-Agent + MCP | Automated `AppTest` Pass (`tests/test_app.py`); manual live browser run *Pending* |
 
 ---
 
@@ -92,7 +104,7 @@ Full methodology, side-by-side transcripts, and metrics live in [SPRINT_3_COMPAR
 | Comparison | Status | Headline result |
 |---|---|---|
 | **1. Without RAG vs. With RAG** (`R-01`–`R-06`, Groq `qwen/qwen3.8-27b`) | **Done (2026-12-05)** | Without RAG: **1 Pass, 1 Partial, 4 Fail** (33% critical-check pass, 8 API calls). With RAG: **3 Pass, 2 Partial, 1 Fail** (83% critical-check pass, 14 API calls, 0 fabricated citations). |
-| **2. Single Agent vs. Multi-Agent** | *Pending PBI-16* | To be run on 6–10 shared inputs with pre-defined criteria. |
+| **2. Single Agent vs. Multi-Agent** (`M-01`–`M-06`, Groq `qwen/qwen3.8-27b`) | **Done (2026-12-05)** | Single Agent: **5 Pass, 0 Partial, 1 Fail** (22 API calls, avg 57.3 s). Multi-Agent: **6 Pass, 0 Partial, 0 Fail** (31 API calls [+41%], avg 70.0 s, 0 safety regressions). |
 | **3. Base Qwen vs. Fine-Tuned Qwen** | *Pending PBI-17* | To be run on held-out structured order-extraction test set. |
 
 ---
@@ -100,10 +112,10 @@ Full methodology, side-by-side transcripts, and metrics live in [SPRINT_3_COMPAR
 ## Short evaluation summary (so far)
 
 - **RAG integrated and verified live:** On the 6 restaurant-policy and hybrid questions (`R-01`–`R-06`), enabling RAG raised critical-check success from **2/6 (33%)** to **5/6 (83%)** with **0 fabricated policy citations** and clean missing-evidence refusal (`E-13`/`R-06`).
-- **Observed RAG weakness:** Very short model-generated queries (`"celiac"` in `R-05`, `"substitutions"` in `R-03`) weaken TF-IDF similarity against longer chunks, causing a real retrieval miss in `R-05` (`has_evidence: false`). Importantly, the assistant still failed safely by refusing to claim celiac safety.
-- **Groq free-tier constraint:** Groq's updated free-tier limit (**10 RPM / 100 RPD per model**, plus per-minute token throttling) made the 22-call RAG comparison take several minutes and increased average active time per request with RAG to 34.7 s vs. 2.3 s without RAG.
-- **Unit test regression check:** All 239 Sprint 1–2 unit tests plus 21 new Sprint 3 RAG/UI/agent tests pass (**260/260**).
-- **Remaining evaluation work:** Implement Multi-Agent (PBI-16) and Qwen Fine-Tuning (PBI-17), run Comparisons 2 and 3, then run one paced final live sweep of `E-01`–`E-13`, `M-*`, `F-*`, and browser `G-02` before Sprint 3 Review.
+- **Multi-Agent integrated and verified live:** On the 6 multi-step and safety tasks (`M-01`–`M-06`), Multi-Agent achieved **6/6 Pass** vs. **5/6 Pass** for Single Agent—fixing the `R-05`/`M-06` celiac retrieval miss in the same 2 API calls via `discovery_only` fast-path routing and adding visible coordination traces and proactive gluten-free warnings (`M-02`), at the trade-off of +41% Groq API calls (31 vs. 22) across collaborative order requests.
+- **Groq free-tier constraint:** Groq's updated free-tier limit (**10 RPM / 100 RPD per model**, plus per-minute token throttling) makes pacing essential; the 22-call RAG run and 53-call Multi-Agent run used 75 of 100 daily requests safely without hitting daily exhaustion.
+- **Unit test regression check:** All 239 Sprint 1–2 unit tests plus 41 new Sprint 3 RAG and Multi-Agent tests pass (**280/280**).
+- **Remaining evaluation work:** Implement Qwen Fine-Tuning (PBI-17), run Comparison 3 (Base vs. Fine-Tuned Qwen), and run the final live regression sweep (`E-01`–`E-13`) and manual browser check (`G-02`) before Sprint 3 Review.
 
 ## What we cannot conclude
 

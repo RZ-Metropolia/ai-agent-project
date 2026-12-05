@@ -79,7 +79,7 @@ def to_chat_messages(messages):
 class LocalQwen:
     """Qwen3.5-4B in 4-bit (NF4) on a Colab GPU. Same interface as the Groq model."""
 
-    def __init__(self, model_id=LOCAL_MODEL_ID, max_new_tokens=1024, include_rag=True):
+    def __init__(self, model_id=LOCAL_MODEL_ID, max_new_tokens=1024, include_rag=True, tool_names=None):
         import torch
         from transformers import AutoModelForImageTextToText, AutoTokenizer, BitsAndBytesConfig
 
@@ -97,8 +97,20 @@ class LocalQwen:
         self.max_new_tokens = max_new_tokens
         self.tools = [
             convert_to_openai_tool(tool)
-            for tool in make_tools(None, include_rag=include_rag).values()
+            for tool in make_tools(None, include_rag=include_rag, tool_names=tool_names).values()
         ]
+
+    def with_tools(self, include_rag=True, tool_names=None):
+        """Return a lightweight view sharing the same loaded weights with a different tool subset."""
+        clone = LocalQwen.__new__(LocalQwen)
+        clone.tokenizer = self.tokenizer
+        clone.model = self.model
+        clone.max_new_tokens = self.max_new_tokens
+        clone.tools = [
+            convert_to_openai_tool(tool)
+            for tool in make_tools(None, include_rag=include_rag, tool_names=tool_names).values()
+        ]
+        return clone
 
     def invoke(self, messages):
         inputs = self.tokenizer.apply_chat_template(

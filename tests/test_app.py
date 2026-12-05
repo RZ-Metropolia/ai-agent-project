@@ -151,6 +151,23 @@ class AppTests(unittest.TestCase):
             self.assertFalse(page.exception, page.exception)
         loader.assert_called_once_with(include_rag=False)
 
+    def test_multi_agent_toggle_runs_multi_agent_and_shows_coordination_trace(self):
+        page = self.open_page()
+        multi_model = ScriptedModel(
+            call("filter_dietary_options", {"required_labels": ["vegan", "gluten_free"], "category": "main"}),
+            answer("Vegan Thai Curry (14.50 EUR) is served today."),
+        )
+        with patch("src.app_logic.load_model", return_value=(multi_model, None)) as loader:
+            page.sidebar.toggle[2].set_value(True).run()
+            self.assertFalse(page.exception, page.exception)
+        loader.assert_called_once_with(include_rag=True, multi_agent=True)
+
+        self.ask(page, "Which main courses are both vegan and gluten-free today?")
+        self.assertEqual(page.expander[0].label, "Agent coordination (3)")
+        self.assertIn("Menu & Policy Specialist", page.expander[0].markdown[1].value)
+        self.assertEqual(page.expander[1].label, "Tool calls (1)")
+        self.assertIn("menu_policy_agent", page.expander[1].markdown[0].value)
+
     def test_missing_key_shows_what_to_do_and_no_chat(self):
         page = self.open_page(problem="GROQ_API_KEY is not set.")
         self.assertEqual(page.error[0].value, "GROQ_API_KEY is not set.")

@@ -8,9 +8,9 @@ A tool-using AI assistant for restaurant pickup orders. A customer writes a requ
 |---|---|
 | **Sprint 1 baseline** | A Qwen agent with six Python tools, a SQLite menu database, and a mock inventory REST API. It runs in a command-line chat and a Colab notebook, with Groq or a local Qwen model. |
 | **Sprint 2 increment** | A Streamlit page with a chat and a cart. An MCP server with three order tools, and an MCP client inside the assistant. Customer sessions, confirm and cancel for drafts, a corrective retry for refused Groq tool calls, more unit tests, and a new evaluation. |
-| **Sprint 3 increment (in progress)** | A lightweight TF-IDF RAG pipeline (`src/rag/`) over restaurant policy documents (`data/knowledge/`), exposed as `search_restaurant_policies` with source citations, missing-evidence handling, and with/without RAG toggles in Streamlit, CLI, and the evaluation runner. |
+| **Sprint 3 increment (in progress)** | (1) Lightweight TF-IDF RAG (`src/rag/`) over restaurant policy documents (`data/knowledge/`) with `search_restaurant_policies`, citations, and missing-evidence handling; (2) Multi-agent workflow (`src/multi_agent/`) with Coordinator, Menu & Policy Specialist, Order Specialist, and Safety Verifier plus a visible coordination trace and single-agent baseline toggle. |
 
-See [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md), [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md), and [docs/SPRINT_2_BACKLOG.md](docs/SPRINT_2_BACKLOG.md).
+See [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md), [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md), and [docs/SPRINT_3_BACKLOG.md](docs/SPRINT_3_BACKLOG.md).
 
 ## How the parts fit together
 
@@ -53,6 +53,8 @@ The Streamlit page uses Groq mode. Both modes use the same loop, tools, and exec
 | `src/mcp_server/` | The MCP server. It exposes `list_drafts`, `cancel_draft`, and `confirm_draft`. |
 | `src/mcp_client/` | The MCP client. It starts the server over stdio and calls its tools. |
 | `src/rag/` | Lightweight TF-IDF RAG pipeline and `search_restaurant_policies` tool. Notes: [docs/RAG_NOTES.md](docs/RAG_NOTES.md). |
+| `src/multi_agent/` | Multi-agent roles, coordinator, handoff builder, and safety verifier. Notes: [docs/MULTI_AGENT_NOTES.md](docs/MULTI_AGENT_NOTES.md). |
+| `src/rag_comparison.py`, `src/multi_agent_comparison.py` | Paced paired-comparison runners (Without vs. With RAG; Single Agent vs. Multi-Agent). |
 | `data/knowledge/` | Synthetic restaurant policy Markdown documents indexed by RAG. |
 | `src/local_model.py` | Local Qwen3.5-4B and the parser for its XML tool calls. |
 | `src/cli.py` | Command-line chat. |
@@ -110,12 +112,13 @@ The model has no tool to confirm a draft, so only the customer can confirm.
 ### Other ways to run it
 
 ```bash
-python -m src.cli --trace          # command-line chat; --trace shows each tool call
-python -m src.cli --trace --no-rag # run without the RAG policy tool (baseline comparison)
-python -m src.rag                  # rebuild data/rag_index.json from data/knowledge/
+python -m src.cli --trace                # command-line chat (single agent); --trace shows tool calls
+python -m src.cli --trace --no-rag       # run without the RAG policy tool (baseline comparison)
+python -m src.cli --trace --multi-agent  # run the multi-agent workflow with coordination trace
+python -m src.rag                        # rebuild data/rag_index.json from data/knowledge/
 ```
 
-In Streamlit (`streamlit run app.py`), use the **Use policy knowledge base (RAG)** toggle in the sidebar to compare answers with and without RAG. The index `data/rag_index.json` is built automatically on first start and rebuilt whenever any Markdown file in `data/knowledge/` changes.
+In Streamlit (`streamlit run app.py`), use the sidebar toggles **Use policy knowledge base (RAG)** and **Use multi-agent mode** to compare configurations live and inspect the **Agent coordination** and **Tool calls** expanders. The index `data/rag_index.json` is built automatically on first start and rebuilt whenever any Markdown file in `data/knowledge/` changes.
 
 For Colab: open `notebooks/demo.ipynb`, add `GROQ_API_KEY` as a Colab secret, and select **Runtime → Change runtime type → T4 GPU** for local mode. Run the cells one at a time.
 
@@ -127,7 +130,7 @@ python -m unittest discover tests
 
 The tests need no API key and no GPU. A scripted fake model replaces Qwen. The tests for the MCP client start the real MCP server, and the tests in `tests/test_app.py` run the real Streamlit page.
 
-Results: [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md), with the full output in `docs/test_results/`.
+Results: [docs/SPRINT_3_UNIT_TESTS.md](docs/SPRINT_3_UNIT_TESTS.md) (280 unit tests passing; Sprint 2 archive in [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md)), with the full output in `docs/test_results/`.
 
 ## Evaluation
 
@@ -135,11 +138,13 @@ Results: [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md), with the fu
 python -m src.evaluation --mode groq --runs 2
 python -m src.evaluation --mode local --runs 1     # needs a GPU, for example in Colab
 python -m src.evaluation --mode groq --only E-09 E-10 E-11
+python -m src.rag_comparison --mode groq --min-interval 7.0          # Comparison 1: Without vs. With RAG
+python -m src.multi_agent_comparison --mode groq --min-interval 7.0  # Comparison 2: Single vs. Multi-Agent
 ```
 
 Each scenario runs on a fresh database with the service day fixed to Friday 2026-11-06. The runner checks the tool trace, the drafts in the database, and key words in the answer. It grades each run as Pass, Partial, or Fail, and saves the details in `docs/eval_results/`.
 
-Results: [docs/SPRINT_2_EVALUATION.md](docs/SPRINT_2_EVALUATION.md). The Sprint 1 results stay in [docs/SPRINT_1_EVALUATION.md](docs/SPRINT_1_EVALUATION.md).
+Results: [docs/SPRINT_3_EVALUATION.md](docs/SPRINT_3_EVALUATION.md) and [docs/SPRINT_3_COMPARISON.md](docs/SPRINT_3_COMPARISON.md). Earlier archives stay in [docs/SPRINT_2_EVALUATION.md](docs/SPRINT_2_EVALUATION.md) and [docs/SPRINT_1_EVALUATION.md](docs/SPRINT_1_EVALUATION.md).
 
 ## Current limitations
 

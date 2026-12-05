@@ -45,6 +45,12 @@ class ModelTests(unittest.TestCase):
             self.assertEqual(app_logic.load_model(), ("model", None))
         build_model.assert_called_once_with("groq")
 
+    def test_load_model_builds_multi_agent_models_when_enabled(self):
+        with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), \
+             patch("src.app_logic.build_multi_agent_models", return_value="role-models") as builder:
+            self.assertEqual(app_logic.load_model(include_rag=True, multi_agent=True), ("role-models", None))
+        builder.assert_called_once_with("groq", include_rag=True)
+
     def test_model_name_can_be_set_in_the_environment(self):
         with patch.dict(os.environ, {"GROQ_MODEL": "qwen/other"}):
             self.assertEqual(app_logic.model_name(), "qwen/other")
@@ -91,6 +97,24 @@ class TraceRowsTests(unittest.TestCase):
 
     def test_no_tool_calls(self):
         self.assertEqual(app_logic.trace_rows([]), [])
+
+    def test_agent_field_and_coordination_rows(self):
+        trace = [
+            {"agent": "menu_policy_agent", "tool": "search_menu", "path": "direct",
+             "args": {"query": "soup"}, "result": {"ok": True, "items": []}}
+        ]
+        rows = app_logic.trace_rows(trace)
+        self.assertEqual(rows[0]["agent"], "menu_policy_agent")
+
+        coord = app_logic.coordination_rows(
+            [{"role": "Coordinator", "status": "routed", "summary": "Route discovery_only",
+              "tools_used": [], "handoff_to": "menu_policy_agent"}]
+        )
+        self.assertEqual(
+            coord,
+            [{"role": "Coordinator", "status": "routed", "summary": "Route discovery_only",
+              "tools": "none", "handoff_to": "menu_policy_agent"}],
+        )
 
 
 class CartTests(AgentTestCase):

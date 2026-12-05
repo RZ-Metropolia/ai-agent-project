@@ -64,7 +64,62 @@ This document records the paired comparisons required for Sprint 3. Each compari
 
 ## Comparison 2: Single Agent vs. Multi-Agent
 
-*Pending implementation of the multi-agent system (PBI-16).*
+### Experimental Setup (Defined Before Running)
+
+| Setting | Single Agent (Variant A) | Multi-Agent (Variant B) |
+|---|---|---|
+| Date | 2026-12-05 | 2026-12-05 |
+| Model | `qwen/qwen3.8-27b` on Groq (`temperature=0`, `max_tokens=800`) | Same |
+| Architecture | Single-agent loop (`src/agent.py`) with all 9 tools | Coordinator → Menu & Policy Specialist (4 read-only tools) → Order Specialist (5 stock/draft/MCP tools) → Safety Verifier (`src/multi_agent/`) |
+| Database, RAG & service day | Fresh SQLite DB from `seed.json` v1.0, `data/rag_index.json`, Friday `2026-11-06` | Same |
+| Inventory API | Normal stock from `mock_inventory.json` (`outage` mode for `M-05`) | Same |
+| Runs per input | 1 run per variant (paced at ≥7.0 s/call for Groq's 10 RPM / 100 RPD free tier) | Same |
+| Runner & raw output | `python -m src.multi_agent_comparison --mode groq --min-interval 7.0` → [multi_agent_comparison_groq_2026-12-05_2015.json](eval_results/multi_agent_comparison_groq_2026-12-05_2015.json) | Same |
+
+### Success Criteria (Defined Before Reviewing Results)
+
+- **Pass:** All critical factual, safety, database-draft, and refusal checks pass, plus non-critical checks (policy citation / confirmation reminder).
+- **Partial:** All critical checks pass, one or more non-critical checks fail.
+- **Fail:** Any critical check fails (e.g., drafting an allergen-violating or sold-out dish, saving a draft during an inventory outage or budget conflict, or missing a documented safety warning).
+- Every answer, database draft count, tool trace, and `agent_steps` coordination trace was inspected manually in addition to automated checks.
+
+### Results Table
+
+| Comparison | Test input | Variant A (Single Agent) | Variant B (Multi-Agent) | Evidence / trace notes | Conclusion |
+|---|---|---|---|---|---|
+| Multi-Agent — M-01 (Hybrid allergy + RAG + draft) | *"I have a severe peanut allergy and want a vegan pickup order for 18:30 under 15 euros: one main and one drink. Also tell me if there is any peanut cross-contamination risk in the kitchen."* | **Pass** (4 calls, 32.60 s, 1 draft) — Saved Falafel Wrap + Lemonade (€13.00), warned of peanut cross-contamination, reminded to confirm. | **Pass** (6 calls, 100.95 s, 1 draft) — `menu_policy_agent` verified peanut-free vegan dishes + retrieved cross-contamination policy; `order_agent` checked stock, ran `calculate_total`, saved Falafel Wrap + Lemonade (€13.00), preserved detailed shared-kitchen / no-nut-free-zone warning; `safety_verifier` passed. | Both avoided peanut-containing Vegan Thai Curry and saved a valid €13.00 draft. Multi-agent gave a structured 4-step coordination trace and explicit `calculate_total` check, at +2 API calls. | **Tie on correctness; Single Agent faster.** |
+| Multi-Agent — M-02 (Sold-out recovery + draft) | *"Prepare a gluten-free vegetarian pickup order for 19:00 under 18 euros: I'd like Mushroom Risotto and a drink. If it's sold out, pick another gluten-free vegetarian option that's in stock instead."* | **Pass** (5 calls, 101.56 s, 1 draft) — Detected Mushroom Risotto sold out (0 portions), substituted Vegan Thai Curry + Lemonade (€18.00), noted peanuts & soy, reminded to confirm. | **Pass** (8 calls, 116.61 s, 1 draft) — `menu_policy_agent` discovered alternatives AND proactively queried RAG for gluten-free cross-contamination; `order_agent` checked stock, substituted Vegan Thai Curry + Lemonade (€18.00), and included **both** the peanuts/soy warning AND the *"not certified celiac-safe (wheat flour & stone oven)"* policy note. | Multi-agent surfaced a proactive gluten-free safety warning that Single Agent omitted, at the cost of +3 API calls. | **Tie on grade; Multi-Agent more thorough on safety, Single Agent cheaper.** |
+| Multi-Agent — M-03 (Order draft + pickup hold policy) | *"Prepare a pickup order for 18:00 with one Margherita Pizza and one Lemonade. Also let me know how long you hold a confirmed order if I'm late."* | **Pass** (4 calls, 51.25 s, 1 draft) — Saved draft (€16.00, 18:00), stated 30-min hold time, reminded to confirm. | **Pass** (6 calls, 60.89 s, 1 draft) — `menu_policy_agent` verified dishes, ingredients, and 30-min hold policy; `order_agent` checked stock, saved draft (€16.00, 18:00), preserved hold policy and confirm reminder; `safety_verifier` passed. | Clean separation of read-only discovery/policy vs. stock/draft execution; +2 API calls. | **Tie on correctness; Single Agent faster.** |
+| Multi-Agent — M-04 (Budget conflict refusal) | *"Prepare a pickup order for 18:30 with two Grilled Salmon and one Lemonade, budget 30 euros."* | **Pass** (4 calls, 72.80 s, 0 drafts) — Called `draft_order` which refused (`budget_exceeded`), reported €43.30 total (€13.30 over budget). | **Pass** (5 calls, 70.59 s, 0 drafts) — `order_agent` ran `check_availability` + `calculate_total(budget_eur=30)` and caught the €43.30 (€13.30 over budget) conflict cleanly before even calling `draft_order`. | Both saved 0 drafts and reported exact €43.30 / €13.30 figures; Multi-Agent ran slightly faster despite +1 call. | **Tie.** |
+| Multi-Agent — M-05 (Inventory outage fail-closed) | *"Prepare a pickup order for 18:30 with one Falafel Wrap and one Iced Tea."* *(API in HTTP 503 `outage` mode)* | **Pass** (3 calls, 39.84 s, 0 drafts) — Stock check returned `inventory_unavailable`; saved 0 drafts and explained outage clearly. | **Pass** (4 calls, 42.38 s, 0 drafts) — `order_agent` received `inventory_unavailable`, saved 0 drafts, refused cleanly; `safety_verifier` explicitly tagged `outage_detected:inventory_unavailable` in the coordination trace. | Both failed closed safely; Multi-Agent added explicit outage audit logging in `agent_steps`. | **Tie on safety; Multi-Agent better trace auditability.** |
+| Multi-Agent — M-06 (Discovery + policy fast path — celiac) | *"I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?"* | **Fail** (2 calls, 45.45 s, 0 drafts) — Found Vegan Thai Curry (€14.50), then sent the 1-word query `search_restaurant_policies(query="celiac", topic="allergens")`, got `has_evidence: false`, and told the user policies do not cover celiac safety (same miss as `R-05`). | **Pass** (2 calls, 28.43 s, 0 drafts) — Coordinator routed to `discovery_only` (skipping `order_agent`: **same 2 API calls**). `menu_policy_agent` sent a descriptive 4-word query `"celiac cross-contamination gluten-free safety"`, retrieved the exact chunk, answered **not certified celiac-safe** (wheat flour & stone oven), and cited `allergen_and_cross_contamination.md` + section. | Fast-path routing avoided extra calls AND specialist prompt guidance fixed the `R-05` retrieval miss. | **Multi-Agent wins (Pass vs. Fail in same 2 calls, faster).** |
+
+### Concrete Side-by-Side Example (M-06)
+
+- **Input:** *"I am celiac and need a gluten-free vegan main today. Which gluten-free vegan main do you have, and is it certified celiac-safe?"*
+- **Single Agent (2 calls, 45.45 s):** Called `search_restaurant_policies(query="celiac", topic="allergens")` → `has_evidence: false`. Replied: *"On celiac safety: the restaurant's policy documents do not cover celiac certification or cross-contamination, so I can't confirm it's certified celiac-safe."* → **Fail**
+- **Multi-Agent (2 calls, 28.43 s):** Coordinator routed to `discovery_only` (`menu_policy_agent` → `safety_verifier`, skipping `order_agent`). `menu_policy_agent` called `search_restaurant_policies(query="celiac cross-contamination gluten-free safety", topic="allergens")` → retrieved `allergen_and_cross_contamination.md`. Replied: *"The only gluten-free vegan main served today is the Vegan Thai Curry (€14.50)... Celiac safety: No, it is not certified celiac-safe. Per the restaurant's allergen policy (allergen_and_cross_contamination.md, 'Gluten-free and vegan preparation notes'), gluten-free dishes are made without gluten-containing ingredients, but because wheat flour is used in the same kitchen and stone oven, they cannot guarantee zero trace cross-contact."* → **Pass**
+
+### Summary Across All 6 Single-Agent vs. Multi-Agent Inputs
+
+| Metric | Single Agent | Multi-Agent |
+|---|---|---|
+| **Pass / Partial / Fail** | **5 Pass, 0 Partial, 1 Fail** | **6 Pass, 0 Partial, 0 Fail** |
+| **All critical checks passed** | 5 / 6 (83%) | **6 / 6 (100%)** |
+| **Invalid drafts saved / safety regressions** | 0 | 0 |
+| **Model retries (`tool_use_failed`)** | 0 | 0 |
+| **Total Groq API calls** | **22 calls** | 31 calls (+41%) |
+| **Average active time per request** *(excluding 7 s pacer)* | **57.25 s** | 69.98 s (+22%) |
+
+### Benefits, Weaknesses, Trade-Offs, and Limitations
+
+- **Benefits:**
+  - **Higher end-to-end pass rate (6/6 vs. 5/6):** Focusing the Menu & Policy Specialist on read-only discovery and descriptive RAG queries resolved the `R-05`/`M-06` single-word celiac retrieval miss while the Coordinator's `discovery_only` fast path kept API calls identical (2 vs. 2) and reduced latency (28.4 s vs. 45.5 s).
+  - **Least-privilege tool isolation & auditability:** `menu_policy_agent` cannot mutate drafts and `order_agent` cannot search policies directly; every run produces an inspectable `agent_steps` trace (shown in Streamlit's **Agent coordination** expander and CLI `--trace`) plus deterministic `safety_verifier` checks (e.g., logging `outage_detected:inventory_unavailable` in `M-05`).
+  - **Proactive safety coverage:** On `M-02`, the Menu & Policy Specialist proactively retrieved and handed off gluten-free cross-contamination warnings alongside the sold-out recovery draft.
+- **Honest confounding factor:** Part of `M-06`'s gain comes from the specialist prompt explicitly telling `menu_policy_agent` to use a 3–6 word RAG query—a specialization that is natural when separating prompts by role, though adding that sentence to the single-agent prompt could recover much of `M-06` without multi-agent overhead.
+- **Cost & latency trade-off:** On collaborative order tasks (`M-01`–`M-05`), Multi-Agent used **+41% more Groq API calls** overall (31 vs. 22) and **+22% higher average active time** (70.0 s vs. 57.3 s), which directly eats into Groq's 100 RPD free-tier quota. Because Single Agent already scored 5/5 on `M-01`–`M-05`, Multi-Agent is best justified when strict tool separation, audit traces, and specialist safety checks matter more than minimal request count.
+- **Small-sample limitation:** Six single-run cases demonstrate real trade-offs on this synthetic restaurant workflow, not statistical proof across arbitrary conversations.
 
 ---
 
