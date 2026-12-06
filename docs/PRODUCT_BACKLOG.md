@@ -2,7 +2,7 @@
 
 > The items are ordered by priority (top = next). Top items have detailed acceptance criteria; lower items stay short. The backlog changes after each Sprint Review. Changes are recorded at the end of this file.
 
-- **Product Owner:** Zongru Li `[check: update if the role changed in Sprint 2]`
+- **Product Owner:** Zongru Li (Sprints 1–2), Juyin Tang (Sprint 3)
 - **Estimate unit:** story points (1, 2, 3, 5, 8)
 
 ## Sprint 2 items

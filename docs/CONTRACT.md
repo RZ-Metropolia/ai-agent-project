@@ -2,7 +2,7 @@
 
 This contract is the boundary between the data layer (`src/tools.py`) and the agent layer. Changes must be agreed by both sides.
 
-Status: **draft, waiting for review by the agent-layer owner.**
+Status: **agreed by the whole team.** The contract was reviewed and agreed step by step during the sprints.
 
 ## Calling the tools
 

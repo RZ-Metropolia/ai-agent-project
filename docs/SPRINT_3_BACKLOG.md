@@ -4,7 +4,7 @@
 
 **"Extend the Restaurant Order Agent with three integrated AI capabilities—RAG over restaurant policy documents, a multi-agent workflow, and a fine-tuned Qwen model—while preserving all Sprint 1–2 functionality and evaluating every addition with paired comparisons and unit tests."**
 
-- **Sprint:** 3 (2026-11-19 to `[check: confirm Sprint 3 end date]`; current progress snapshot: 2026-12-05)
+- **Sprint:** 3 (2026-11-19 to 2026-12-06)
 
 ## Roles
 
@@ -12,12 +12,12 @@
 - Rui Zhao (R)
 - Juyin Tang (J)
 
-> `[check: confirm Sprint 3 role rotation and per-task target due dates at Sprint Planning]`
+> Roles rotated in Sprint 3: Juyin Tang (J) became Product Owner and Zongru Li (Z) became Scrum Master. In Sprint 2, Z was Product Owner and J was Scrum Master.
 
 | Role | Person | Planned focus in Sprint 3 |
 |---|---|---|
-| Product Owner | Z | Prioritize Sprint 3 PBIs (RAG, Multi-Agent, Fine-Tuning, PBI-22), define pre-run comparison criteria, and validate acceptance evidence before marking items Done. |
-| Scrum Master | J | Track task due dates (Sprint 2 retrospective action), manage Groq's updated free-tier rate limit (10 RPM / 100 RPD), and coordinate final integration and review readiness. |
+| Product Owner | J | Prioritize Sprint 3 PBIs (RAG, Multi-Agent, Fine-Tuning, PBI-22), define pre-run comparison criteria, and validate acceptance evidence before marking items Done. |
+| Scrum Master | Z | Track task due dates (Sprint 2 retrospective action), manage Groq's updated free-tier rate limit (10 RPM / 100 RPD), and coordinate final integration and review readiness. |
 | Developers | Z, R, J | All three implement modules, paired comparisons, unit tests, and documentation (see owners below). |
 
 ### Sprint 2 Retrospective Improvement Applied
@@ -60,4 +60,4 @@ An item is Done when:
 | **Multi-agent token/request multiplication on Groq** | Planned risk | Each extra agent turn costs additional Groq API calls under the 10 RPM / 100 RPD cap. Keep the multi-agent topology lean (e.g., 2–3 focused steps, compact structured handoffs) and share the rate limiter from `src/rag_comparison.py`. |
 | **Colab GPU availability for Qwen LoRA fine-tuning** | Planned risk | Use a small Qwen base model (e.g., `Qwen2.5-1.5B-Instruct` or `Qwen3.5-4B` with 4-bit QLoRA) on a free Colab T4 GPU, save the adapter cleanly (Hugging Face Hub or repo/release link), and record exact notebook/script steps early. |
 | **PBI-21 corrective retry still unobserved in real Groq runs** | Open from Sprint 2 | Continue logging `model_retries` in all Sprint 3 evaluation JSON files; keep PBI-21 marked Partial until observed live. |
-| **`docs/CONTRACT.md` review sign-off** | Open from Sprint 2 | Rui Zhao to review and approve `docs/CONTRACT.md` (now updated with `search_restaurant_policies`, and to be updated again for multi-agent/fine-tuning if schemas change). |
+| **`docs/CONTRACT.md` review sign-off** | Handled | Agreed by the whole team, step by step during the sprints; the status in `docs/CONTRACT.md` is updated. |
