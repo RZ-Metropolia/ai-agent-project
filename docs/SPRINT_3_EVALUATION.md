@@ -6,7 +6,7 @@ This file evaluates the complete Restaurant Order Agent end to end in Sprint 3, 
 - Detailed paired comparisons (Without RAG vs. With RAG, Single vs. Multi-Agent, Base vs. Fine-Tuned Qwen) are recorded in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md).
 - Previous sprint baselines remain in [SPRINT_1_EVALUATION.md](SPRINT_1_EVALUATION.md) and [SPRINT_2_EVALUATION.md](SPRINT_2_EVALUATION.md).
 
-> **Current status (2026-12-06):** All three Sprint 3 AI capabilities — **RAG (PBI-13)**, **Multi-Agent (PBI-16)**, and **LoRA Fine-Tuned `Qwen/Qwen3.5-4B` (PBI-17)** — have been implemented, unit-tested (295/295 passing), integrated into the product, and evaluated via all three paired comparisons. The final live Groq regression sweep (`E-01`–`E-13`) ran on 2026-12-06 (section 1); only the manual Streamlit browser check (`G-02`) remains before Sprint 3 Review.
+> **Current status (2026-12-06):** All three Sprint 3 AI capabilities — **RAG (PBI-13)**, **Multi-Agent (PBI-16)**, and **LoRA Fine-Tuned `Qwen/Qwen3.5-4B` (PBI-17)** — have been implemented, unit-tested (295/295 passing), integrated into the product, and evaluated via all three paired comparisons. The final live Groq regression sweep (`E-01`–`E-13`) ran on 2026-12-06 (section 1); the manual Streamlit browser check (`G-02`) passed on 2026-12-06 (section 5).
 
 ---
 
@@ -107,7 +107,25 @@ Recorded in [eval_results/finetune_comparison_qwen35_4b_2026-12-06_0729.json](ev
 |---|---|---|---|---|
 | **F-01** | *"Hey, can I grab two margheritas and a lemon drink for half past six? Budget is 30 euros, vegetarian please."* | Fine-tuned `Qwen/Qwen3.5-4B` (LoRA) → `check_availability` → `draft_order` → SQLite | Extracted canonical JSON (`2× Margherita Pizza`, `1× Lemonade`, `18:30`, `vegetarian`, `budget=30.0`) in 4.23 s; verified stock and saved Draft #1 (`28.50 EUR`, `18:30`) with confirm reminder and **0 Groq API calls**. | **Pass** |
 | **F-02** | *"Can I order a pepperoni pizza and a coca cola for 18:00?"* | Fine-tuned `Qwen/Qwen3.5-4B` (LoRA) → off-menu refusal | Extracted `unknown_items: ["pepperoni pizza", "coca cola"]` in 3.19 s; refused cleanly with **0 drafts saved** and **0 tool calls**. | **Pass** |
-| **G-02** | Streamlit end-to-end check: RAG toggle, Multi-Agent toggle, Fine-Tuned Extractor toggle, plus draft & MCP Confirm/Cancel | Streamlit browser UI → live Groq + RAG + Multi-Agent + Local LoRA + MCP | Automated `AppTest` Pass (`tests/test_app.py`); manual live browser run *Pending* | *Pending manual browser check* |
+| **G-02** | Streamlit end-to-end check: RAG toggle, Multi-Agent toggle, Fine-Tuned Extractor toggle, plus draft & MCP Confirm/Cancel | Streamlit browser UI → live Groq + RAG + Multi-Agent + Local LoRA + MCP | Manual browser run on 2026-12-06 (5 steps, see section 5 below): RAG on/off, multi-agent coordination, MCP Confirm refused during an outage and then confirmed. Fine-tuned extractor toggle not tested in the browser (needs PyTorch and the 4B base model locally). Automated `AppTest` also passes (`tests/test_app.py`). | **Pass** *(fine-tuned toggle not covered)* |
+
+### 5. G-02: manual Streamlit browser check (live Groq, 2026-12-06)
+
+Run by Juyin Tang with `streamlit run app.py` on commit `33dde9c`, service day fixed to Friday 2026-11-06. Screenshots are in [screenshots/](screenshots/).
+
+| Step | What we did | What we saw | Evidence | Result |
+|---|---|---|---|---|
+| 1. RAG on | Asked *"Do you have cross-contamination warnings for peanut allergies in the kitchen?"* with RAG on and single-agent mode | Tool calls: `search_restaurant_policies · RAG knowledge base · ok`. The answer cited `allergen_and_cross_contamination.md` ("Shared kitchen and cross-contamination"): one shared kitchen, peanuts in the Vegan Thai Curry, no nut-free preparation zone. | [g02_1_rag_on.png](screenshots/g02_1_rag_on.png) | **Pass** |
+| 2. RAG off | New session, RAG toggle off, same question | No tool call. The answer said it has no information about cross-contamination and recommended contacting the restaurant; it invented no policy. | [g02_2_rag_off.png](screenshots/g02_2_rag_off.png) | **Pass** |
+| 3. Multi-agent | Multi-agent on, RAG on; asked for a vegan pickup order at 18:30 under 15 euros with a severe peanut allergy | Agent coordination (4 steps): Coordinator → Menu & Policy Specialist (`filter_dietary_options` ×2, `search_restaurant_policies`) → Order Specialist (`check_availability`, `calculate_total`, `draft_order`) → Safety Verifier (passed, 3 checks). Draft #1: Falafel Wrap + Lemonade, 13.00 €; the peanut-containing Vegan Thai Curry was avoided and the cross-contact risk was explained. | [g02_3_multi_agent.png](screenshots/g02_3_multi_agent.png) | **Pass** |
+| 4. MCP Confirm, outage on | New single-agent draft (Draft #2, Margherita Pizza + Lemonade, 16.00 €); outage switch on; pressed Confirm | "The draft was not confirmed. Availability could not be checked: the inventory service returned HTTP 503." Draft #2 still waiting for confirmation. | [g02_4_confirm_refused.png](screenshots/g02_4_confirm_refused.png) | **Pass** |
+| 5. MCP Confirm, outage off | Outage switch off; pressed Confirm again | "Draft 2 is confirmed. No payment was made." Status Confirmed; the buttons disappeared. | [g02_5_confirmed.png](screenshots/g02_5_confirmed.png) | **Pass** |
+
+**Observations during G-02:**
+
+- **Turning RAG off does not remove what is already in the conversation.** Our first RAG-off attempt asked the question again in the same chat: the model repeated the earlier RAG answer, including the file name, without calling any tool. For a fair with/without comparison, each variant needs a new session (the comparison runner already does this).
+- **A page reload starts a new session**, so the draft from step 3 was no longer in the cart after a reload (known limit, PBI-24). We created a new draft for steps 4–5.
+- The fine-tuned extractor toggle was not tested in the browser on this machine; F-01 and F-02 above were run locally by the teammate who trained the adapter.
 
 ---
 
@@ -130,7 +148,8 @@ Full methodology, side-by-side transcripts, and metrics live in [SPRINT_3_COMPAR
 - **Fine-Tuned `Qwen/Qwen3.5-4B` integrated and verified locally:** LoRA reduced validation loss 11× (`0.0542 → 0.0049`), lifted held-out exact match from **81.2% to 87.5%** (fixing `F-T06` and `F-T13`, while revealing honest edge-case regressions on `F-T10`/`F-T11`), and passed `F-01` and `F-02` end to end against SQLite + Mock Inventory API with **0 Groq API calls**.
 - **Unit test regression check:** All 239 Sprint 1–2 unit tests plus 56 new Sprint 3 tests (RAG, Multi-Agent, Fine-Tuning) pass (**295/295**).
 - **Final live regression sweep (2026-12-06, single run):** `E-01`–`E-11` show no regression from Sprint 2 (10 Pass, E-05 Partial; E-03 improved to Pass). RAG scenarios: E-12 Partial (no citation), E-13 automated Fail but manual Pass, because the keyword check missed a correct "don't mention" answer ([eval_results/groq_2026-12-06_1205.json](eval_results/groq_2026-12-06_1205.json)).
-- **Remaining evaluation work:** Manual Streamlit browser check (`G-02`) before Sprint 3 Review; widen the `check_e13` phrase list.
+- **G-02 manual Streamlit check (2026-12-06):** 5 of 5 browser steps Pass (RAG on/off, multi-agent coordination, MCP Confirm refused during an outage and confirmed after it); screenshots in `docs/screenshots/`. Turning RAG off mid-conversation still lets the model repeat earlier retrieved text.
+- **Remaining evaluation work:** widen the `check_e13` phrase list; the fine-tuned extractor toggle is not covered by a browser check.
 
 ## What we cannot conclude
 
