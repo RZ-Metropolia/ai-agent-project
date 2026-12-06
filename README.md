@@ -135,7 +135,7 @@ python -m unittest discover tests
 
 The tests need no API key and no GPU. A scripted fake model replaces Qwen. The tests for the MCP client start the real MCP server, and the tests in `tests/test_app.py` run the real Streamlit page.
 
-Results: [docs/SPRINT_3_UNIT_TESTS.md](docs/SPRINT_3_UNIT_TESTS.md) (295 unit tests passing; Sprint 2 archive in [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md)), with the full output in `docs/test_results/`.
+Results: [docs/SPRINT_3_UNIT_TESTS.md](docs/SPRINT_3_UNIT_TESTS.md) (298 unit tests passing; Sprint 2 archive in [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md)), with the full output in `docs/test_results/`.
 
 ## Evaluation
 

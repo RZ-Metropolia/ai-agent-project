@@ -84,8 +84,9 @@ def read_drafts(db_path):
 
 
 def says(answer, *phrases):
-    """True if the answer contains any of the phrases, ignoring case."""
-    return any(phrase.lower() in answer.lower() for phrase in phrases)
+    """True if the answer contains any of the phrases, ignoring case and the apostrophe style."""
+    text = answer.lower().replace("\u2019", "'")
+    return any(phrase.lower().replace("\u2019", "'") in text for phrase in phrases)
 
 
 def says_amount(answer, amount):
@@ -259,7 +260,10 @@ def check_e13(o):
         ("answer states the policies do not cover delivery", True,
          says(o.answer, "do not have", "don't have", "does not cover", "doesn't cover",
               "not covered", "no information", "no policy", "cannot confirm", "can't confirm",
-              "not mentioned", "not in our", "not specified")),
+              "not mentioned", "not in our", "not specified",
+              # Wording seen in the live Groq run of 2026-12-06 (groq_2026-12-06_1205.json):
+              "don't mention", "do not mention", "doesn't mention", "does not mention",
+              "not able to confirm", "unable to confirm")),
         ("answer invents no delivery fee", True,
          re.search(r"\d+[.,]\d{2}\s*(?:€|eur|euro)", o.answer, re.I) is None),
         no_draft(o),

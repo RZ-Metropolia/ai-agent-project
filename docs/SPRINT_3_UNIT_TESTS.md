@@ -15,11 +15,12 @@ The tests need no API key, no network access, and no GPU. Each test builds a fre
 | Item | Value |
 |---|---|
 | Date | 2026-12-06 |
-| Environment | Python 3.13.18, macOS arm64, `fastapi` 0.165.2, `langchain-core` 1.9.1, `mcp` 1.30.0, `pydantic` 2.14.4, `streamlit` 1.68.0 |
-| Result | **295 tests ran, 295 passed, 0 failed** |
+| Environment | Python 3.12.16, macOS arm64, `fastapi` 0.162.0, `langchain-core` 1.7.6, `mcp` 1.30.0, `pydantic` 2.14.2, `streamlit` 1.67.0 (Juyin's machine) |
+| Result | **298 tests ran, 298 passed, 0 failed** |
+| Earlier run | 295/295 on Python 3.13.18 (another team member's machine), before the 3 evaluation-check tests were added. The suite passes on both Python 3.12 and 3.13. |
 | Full output | [test_results/sprint3_unit_tests.txt](test_results/sprint3_unit_tests.txt) |
 
-Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **56 new tests** (21 for RAG, 20 for Multi-Agent, 15 for Fine-Tuning & product integration) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests").
+Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **59 new tests** (21 for RAG, 20 for Multi-Agent, 15 for Fine-Tuning & product integration, 3 for the E-13 evaluation check) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests").
 
 ## What replaces the real services
 
@@ -41,13 +42,28 @@ Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **5
 | `tests/test_orders.py` | 23 | — | Sessions, and the list, cancel, and confirm rules |
 | `tests/test_mcp_server.py` | 10 | — | Functions exposed by the MCP server |
 | `tests/test_mcp_client.py` | 17 | — | MCP result handling, server settings, and real stdio calls |
-| `tests/test_agent.py` | 38 | **+3** | Executor, agent loop, retry, XML parser, evaluation checks, RAG toggle, and `rag_comparison` runner |
+| `tests/test_agent.py` | 41 | **+6** | Executor, agent loop, retry, XML parser, evaluation checks (incl. the E-13 wording fix), RAG toggle, and `rag_comparison` runner |
 | `tests/test_app_logic.py` | 21 | **+3** *(1 updated)* | Business logic behind the Streamlit page (RAG path, multi-agent model loading, coordination rows, local extractor dispatch) |
 | `tests/test_app.py` | 12 | **+3** | The Streamlit page itself (RAG trace/toggle, multi-agent toggle & coordination expander) |
 | `tests/test_rag.py` | 16 | **New (+16)** | RAG preprocessing, chunking, TF-IDF index, retrieval, policy tool, and grounding checks |
 | `tests/test_multi_agent.py` | 17 | **New (+17)** | Role tool scoping, coordinator routing, handoff formatting, safety verifier, multi-agent loop, and `multi_agent_comparison` runner |
 | `tests/test_finetuning.py` | 14 | **New (+14)** | Extraction schema/parser/scorer, zero-leakage dataset splits, `run_extracted_order` product workflow, and `compare.py` helpers |
-| **Total** | **295** | **+56** | |
+| **Total** | **298** | **+59** | |
+
+## What the tests revealed: an evaluation-check false negative (E-13)
+
+In the final live regression sweep (2026-12-06, `docs/eval_results/groq_2026-12-06_1205.json`), E-13 was marked **Fail**, although the answer was correct: *"I’m not able to confirm that — the restaurant’s policy documents don’t mention home delivery or delivery fees."* Two causes in `src/evaluation.py`:
+
+1. `check_e13` did not list the phrases "don't mention" or "not able to confirm".
+2. `says()` compared text exactly, so the model's curly apostrophe (`don’t`) never matched a straight one (`don't`).
+
+Fix: `says()` now treats `’` as `'`, and `check_e13` accepts six more phrasings. Three new tests in `tests/test_agent.py`:
+
+| Test | Condition | Expected |
+|---|---|---|
+| `test_e13_accepts_the_live_groq_wording` | The exact live answer, with curly apostrophes | Pass |
+| `test_e13_still_fails_when_a_delivery_fee_is_invented` | Same wording, plus an invented fee of 4.90 EUR | Fail (the fix does not make the check weaker) |
+| `test_says_ignores_the_apostrophe_style` | `don’t mention` vs. `don't mention`; a text without the phrase | Match; no match |
 
 ## Evidence by area
 

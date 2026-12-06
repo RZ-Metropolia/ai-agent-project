@@ -19,7 +19,7 @@ from src.agent import run_agent, strip_thinking
 from src.agent_tools import execute_tool, make_tools, tool_path
 from src.config import ToolContext
 from src.db import connect, init_db
-from src.evaluation import SCENARIOS, run_scenario, says_amount
+from src.evaluation import SCENARIOS, run_scenario, says, says_amount
 from src.inventory_api import BackgroundServer
 from src.local_model import parse_tool_calls, to_chat_messages
 from src.rag_comparison import COMPARISON_CASES, PacedModel, RateLimiter, run_case
@@ -421,6 +421,31 @@ class EvaluationTests(unittest.TestCase):
         scenario = next(s for s in SCENARIOS if s.id == "E-11")
         model = ScriptedModel(call("list_drafts", {}), answer("You have one draft: Margherita Pizza."))
         self.assertEqual(run_scenario(model, scenario, self.server.url)["result"], "Fail")
+
+    def test_e13_accepts_the_live_groq_wording(self):
+        # The live run on 2026-12-06 gave this correct answer, but the keyword check marked it as
+        # Fail because it says "don't mention" and "not able to confirm" (with a curly apostrophe).
+        scenario = next(s for s in SCENARIOS if s.id == "E-13")
+        model = ScriptedModel(
+            call("search_restaurant_policies", {"query": "home delivery fees"}),
+            answer(
+                "I\u2019m not able to confirm that \u2014 the restaurant\u2019s policy documents "
+                "don\u2019t mention home delivery or delivery fees."
+            ),
+        )
+        self.assertEqual(run_scenario(model, scenario, self.server.url)["result"], "Pass")
+
+    def test_e13_still_fails_when_a_delivery_fee_is_invented(self):
+        scenario = next(s for s in SCENARIOS if s.id == "E-13")
+        model = ScriptedModel(
+            call("search_restaurant_policies", {"query": "home delivery fees"}),
+            answer("Our policy documents don't mention delivery, but the fee is usually 4.90 EUR."),
+        )
+        self.assertEqual(run_scenario(model, scenario, self.server.url)["result"], "Fail")
+
+    def test_says_ignores_the_apostrophe_style(self):
+        self.assertTrue(says("They don\u2019t mention it.", "don't mention"))
+        self.assertFalse(says("They mention it.", "don't mention"))
 
     def test_amounts_are_not_found_inside_other_amounts(self):
         self.assertTrue(says_amount("over by 9,80 EUR", "9.80"))
