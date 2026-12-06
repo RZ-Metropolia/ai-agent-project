@@ -25,6 +25,12 @@ def inventory_api():
     return BackgroundServer().start()
 
 
+@st.cache_resource
+def cached_extractor():
+    """Load the local fine-tuned Qwen3.5-4B LoRA extractor once per Streamlit process."""
+    return app_logic.load_extractor()
+
+
 def init_state():
     state = st.session_state
     state.setdefault("session_id", app_logic.new_session_id())
@@ -34,6 +40,7 @@ def init_state():
     state.setdefault("notice", None)  # (succeeded, message) of the last button action.
     state.setdefault("rag_enabled", True)
     state.setdefault("multi_agent", False)
+    state.setdefault("use_extractor", False)
     if "model" not in state:
         state.model, state.model_problem = app_logic.load_model()
 
@@ -118,6 +125,18 @@ def draw_sidebar():
             "Use multi-agent mode", key="multi_agent", on_change=reload_model,
             help="Split discovery/policy, order drafting, and safety verification across cooperating agents.",
         )
+        has_adapter = app_logic.adapter_available()
+        st.toggle(
+            "Use fine-tuned order extractor (Qwen3.5-4B)",
+            key="use_extractor",
+            disabled=not has_adapter,
+            help=(
+                "Use the local LoRA fine-tuned Qwen3.5-4B extractor for direct pickup orders "
+                "(falls back to Groq chat for menu/policy questions)."
+                if has_adapter
+                else "Train the LoRA adapter first with `python -m src.finetuning.train`."
+            ),
+        )
 
 
 def draw_turn(turn):
@@ -178,6 +197,11 @@ if request:
     with st.chat_message("user"):
         st.markdown(request)
     with st.chat_message("assistant"), st.spinner("Checking the menu and order tools…"):
+        extractor = None
+        if st.session_state.use_extractor:
+            extractor, extractor_err = cached_extractor()
+            if extractor_err:
+                st.warning(extractor_err)
         result, st.session_state.history = app_logic.ask(
             st.session_state.model,
             ctx,
@@ -185,6 +209,7 @@ if request:
             st.session_state.history,
             include_rag=st.session_state.rag_enabled,
             multi_agent=st.session_state.multi_agent,
+            extractor=extractor,
         )
     st.session_state.turns.append(
         {

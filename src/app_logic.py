@@ -11,6 +11,7 @@ from src import mcp_client
 from src.agent import DEFAULT_GROQ_MODEL, build_model, run_agent
 from src.agent_tools import make_tools
 from src.config import load_context
+from src.finetuning import DEFAULT_ADAPTER_DIR, QwenOrderExtractor, adapter_available, run_extracted_order
 from src.inventory_client import InventoryClient
 from src.multi_agent import build_multi_agent_models, run_multi_agent
 
@@ -62,12 +63,24 @@ def load_model(include_rag=True, multi_agent=False):
     return model, None
 
 
-def ask(model, ctx, request, history, include_rag=True, multi_agent=False):
+def load_extractor(adapter_dir=DEFAULT_ADAPTER_DIR):
+    """Load the local fine-tuned Qwen3.5-4B extractor if the LoRA adapter is present."""
+    if not adapter_available(adapter_dir):
+        return None, f"LoRA adapter not found at {adapter_dir}. Run `python -m src.finetuning.train` first."
+    return QwenOrderExtractor(adapter_dir=adapter_dir), None
+
+
+def ask(model, ctx, request, history, include_rag=True, multi_agent=False, extractor=None):
     """Run one customer request. Return the result and the history for the next request."""
-    if multi_agent:
-        result = run_multi_agent(model, ctx, request, history=history, include_rag=include_rag)
+    def run_chat(req):
+        if multi_agent:
+            return run_multi_agent(model, ctx, req, history=history, include_rag=include_rag)
+        return run_agent(model, ctx, make_tools(ctx, include_rag=include_rag), req, history)
+
+    if extractor is not None:
+        result = run_extracted_order(extractor, ctx, request, history=history, fallback_fn=run_chat)
     else:
-        result = run_agent(model, ctx, make_tools(ctx, include_rag=include_rag), request, history)
+        result = run_chat(request)
     return result, result.messages[1:]  # Without the system prompt.
 
 

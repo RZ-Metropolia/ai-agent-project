@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-06 07:26",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "device": "mps",
+  "dtype": "torch.bfloat16",
+  "train_examples": 160,
+  "val_examples": 24,
+  "epochs": 3,
+  "learning_rate": 0.0002,
+  "grad_accum": 4,
+  "lora_r": 8,
+  "lora_alpha": 16,
+  "lora_dropout": 0.05,
+  "target_module_count": 80,
+  "trainable_params": 4915200,
+  "total_params": 4544180736,
+  "trainable_pct": 0.1082,
+  "adapter_dir": "/Users/cohnfish/Documents/ai-agent-project/models/qwen35_4b_order_lora",
+  "adapter_size_mb": 18.77,
+  "total_seconds": 27934.1,
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": null,
+      "val_loss": 0.0542,
+      "elapsed_seconds": 0.0
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.0173,
+      "val_loss": 0.0067,
+      "elapsed_seconds": 1519.5
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.0013,
+      "val_loss": 0.0051,
+      "elapsed_seconds": 11028.3
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.0002,
+      "val_loss": 0.0049,
+      "elapsed_seconds": 27933.0
+    }
+  ]
+}

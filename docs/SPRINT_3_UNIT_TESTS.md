@@ -14,12 +14,12 @@ The tests need no API key, no network access, and no GPU. Each test builds a fre
 
 | Item | Value |
 |---|---|
-| Date | 2026-12-05 |
+| Date | 2026-12-06 |
 | Environment | Python 3.13.18, macOS arm64, `fastapi` 0.165.2, `langchain-core` 1.9.1, `mcp` 1.30.0, `pydantic` 2.14.4, `streamlit` 1.68.0 |
-| Result | **280 tests ran, 280 passed, 0 failed** |
+| Result | **295 tests ran, 295 passed, 0 failed** |
 | Full output | [test_results/sprint3_unit_tests.txt](test_results/sprint3_unit_tests.txt) |
 
-Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 has so far added **41 new tests** (21 for RAG, 20 for Multi-Agent) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests"). Additional unit tests for fine-tuned Qwen structured extraction (PBI-17) will be added once implemented.
+Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **56 new tests** (21 for RAG, 20 for Multi-Agent, 15 for Fine-Tuning & product integration) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests").
 
 ## What replaces the real services
 
@@ -42,11 +42,12 @@ Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 has so fa
 | `tests/test_mcp_server.py` | 10 | — | Functions exposed by the MCP server |
 | `tests/test_mcp_client.py` | 17 | — | MCP result handling, server settings, and real stdio calls |
 | `tests/test_agent.py` | 38 | **+3** | Executor, agent loop, retry, XML parser, evaluation checks, RAG toggle, and `rag_comparison` runner |
-| `tests/test_app_logic.py` | 20 | **+2** *(1 updated)* | Business logic behind the Streamlit page (RAG path, multi-agent model loading, coordination rows) |
+| `tests/test_app_logic.py` | 21 | **+3** *(1 updated)* | Business logic behind the Streamlit page (RAG path, multi-agent model loading, coordination rows, local extractor dispatch) |
 | `tests/test_app.py` | 12 | **+3** | The Streamlit page itself (RAG trace/toggle, multi-agent toggle & coordination expander) |
 | `tests/test_rag.py` | 16 | **New (+16)** | RAG preprocessing, chunking, TF-IDF index, retrieval, policy tool, and grounding checks |
 | `tests/test_multi_agent.py` | 17 | **New (+17)** | Role tool scoping, coordinator routing, handoff formatting, safety verifier, multi-agent loop, and `multi_agent_comparison` runner |
-| **Total** | **280** | **+41** | |
+| `tests/test_finetuning.py` | 14 | **New (+14)** | Extraction schema/parser/scorer, zero-leakage dataset splits, `run_extracted_order` product workflow, and `compare.py` helpers |
+| **Total** | **295** | **+56** | |
 
 ## Evidence by area
 
@@ -111,11 +112,19 @@ Each row is from `tests/test_multi_agent.py`, `tests/test_app_logic.py`, and `te
 | `run_case` (`multi_agent_comparison.py`) | `M-03` run under `single_agent` and `multi_agent` with `PacedModel` | Both pass, save 1 draft, count API calls, and record `agent_steps` for multi-agent | Both passed (`api_calls=5`, `len(agent_steps)=4` in multi-agent) | Pass |
 | `app_logic` & `app.py` | Sidebar toggle *"Use multi-agent mode"* enabled + discovery query | Calls `load_model(include_rag=True, multi_agent=True)` and renders `Agent coordination (3)` + agent-tagged `Tool calls (1)` | Verified in `AppTest` and `test_app_logic.py` | Pass |
 
-### Planned Sprint 3 unit test areas (pending implementation)
+### New in Sprint 3: Fine-tuned Qwen3.5-4B structured extraction & product workflow
 
-| Area | Planned test file | Scope | Status |
-|---|---|---|---|
-| Fine-tuned Qwen structured extraction (PBI-17) | `tests/test_finetuning.py` | Dataset/split integrity (no train/test leakage), JSON schema validation for extracted order fields (items, quantities, notes, pickup time), fallback on malformed model output | Pending |
+Each row is from `tests/test_finetuning.py` and `tests/test_app_logic.py` in the saved run above.
+
+| Function/component | Test input or condition | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| `parse_extraction` | Valid raw JSON; markdown-fenced JSON; unknown dish (`Pepperoni Pizza`); bad time (`6:30 pm`); unknown allergen (`dairy`) | Raw JSON passes `strict_json=True`; fenced JSON rescued with `strict_json=False`; unknown dish, bad time, and bad allergen fail schema validation | All 5 cases validated as expected | Pass |
+| `score_extraction` | Exact match; missing note (`Partial`); wrong pickup time (`Fail`) | Grades `Pass`, `Partial` (`failed_fields=["notes"]`), and `Fail` (`pickup_time`) | All 3 grading levels verified | Pass |
+| `validate_splits` | Saved `data/finetuning/{train,val,test}.jsonl` (160/24/16) and deliberate train→test leak | Saved splits pass with `overlap == 0`; leaked prompt raises `ValueError` | Zero overlap confirmed; leakage caught | Pass |
+| `run_extracted_order` | Valid multi-item order with note (`cut in half`) | Runs `check_availability` + `draft_order`, saves 1 draft (`28.50 EUR`), includes note & confirm reminder | Draft saved; both tools traced | Pass |
+| `run_extracted_order` | Off-menu items (`pepperoni pizza`, `coca cola`), missing pickup time, over-budget order, inventory HTTP 503 outage | Refuses/asks cleanly with **0 drafts saved** in every case | 0 drafts saved across all 4 safety cases | Pass |
+| `run_extracted_order` | Non-order intent (`policy_query`) and malformed non-JSON text with `fallback_fn` | Delegates cleanly to main chat agent (`fallback_fn`) | Both delegated cleanly | Pass |
+| `compare.py` & `app_logic.ask` | Offline `evaluate_extractor_on_split`, `run_product_e2e_checks` (`F-01`, `F-02`), and `app_logic.ask(..., extractor=...)` | `F-01` & `F-02` pass; `ask` drafts locally without invoking cloud chat model (`chat_model.calls == 0`) | All passed offline | Pass |
 
 ## Changed Sprint 2 tests
 
@@ -132,4 +141,4 @@ Each row is from `tests/test_multi_agent.py`, `tests/test_app_logic.py`, and `te
 | `groq_model` and `LocalQwen.invoke` | Require a Groq API key (10 RPM / 100 RPD quota) or GPU | Covered by live Groq runs in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md) and [SPRINT_3_EVALUATION.md](SPRINT_3_EVALUATION.md). |
 | `src/cli.py` | Thin interactive CLI loop around tested functions | Run by hand (`--trace` and `--no-rag`). |
 | Streamlit visual layout in a real browser | `AppTest` verifies widgets, state, and callbacks, not CSS/visual appearance | Manual browser check planned as scenario G-02. |
-| Fine-tuning module (PBI-17) | Not implemented yet | Will be unit tested and re-recorded in `docs/test_results/sprint3_unit_tests.txt` before Sprint 3 Review. |
+| `QwenOrderExtractor` / `train_lora` weight loading | Require local `Qwen/Qwen3.5-4B` weights and GPU/MPS | Verified via real local LoRA training (`finetune_train_metrics.json`) and Comparison 3 (`finetune_comparison_qwen35_4b_2026-12-06_0729.json`). |

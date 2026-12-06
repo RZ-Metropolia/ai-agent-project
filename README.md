@@ -8,7 +8,7 @@ A tool-using AI assistant for restaurant pickup orders. A customer writes a requ
 |---|---|
 | **Sprint 1 baseline** | A Qwen agent with six Python tools, a SQLite menu database, and a mock inventory REST API. It runs in a command-line chat and a Colab notebook, with Groq or a local Qwen model. |
 | **Sprint 2 increment** | A Streamlit page with a chat and a cart. An MCP server with three order tools, and an MCP client inside the assistant. Customer sessions, confirm and cancel for drafts, a corrective retry for refused Groq tool calls, more unit tests, and a new evaluation. |
-| **Sprint 3 increment (in progress)** | (1) Lightweight TF-IDF RAG (`src/rag/`) over restaurant policy documents (`data/knowledge/`) with `search_restaurant_policies`, citations, and missing-evidence handling; (2) Multi-agent workflow (`src/multi_agent/`) with Coordinator, Menu & Policy Specialist, Order Specialist, and Safety Verifier plus a visible coordination trace and single-agent baseline toggle. |
+| **Sprint 3 increment** | (1) Lightweight TF-IDF RAG (`src/rag/`) over restaurant policy documents (`data/knowledge/`) with `search_restaurant_policies`, citations, and missing-evidence handling; (2) Multi-agent workflow (`src/multi_agent/`) with Coordinator, Menu & Policy Specialist, Order Specialist, and Safety Verifier plus a visible coordination trace; (3) Local LoRA fine-tuned `Qwen/Qwen3.5-4B` (`src/finetuning/`, `models/qwen35_4b_order_lora/`) for structured pickup-order extraction wired directly into the deterministic order tools. |
 
 See [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md), [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md), and [docs/SPRINT_3_BACKLOG.md](docs/SPRINT_3_BACKLOG.md).
 
@@ -54,6 +54,9 @@ The Streamlit page uses Groq mode. Both modes use the same loop, tools, and exec
 | `src/mcp_client/` | The MCP client. It starts the server over stdio and calls its tools. |
 | `src/rag/` | Lightweight TF-IDF RAG pipeline and `search_restaurant_policies` tool. Notes: [docs/RAG_NOTES.md](docs/RAG_NOTES.md). |
 | `src/multi_agent/` | Multi-agent roles, coordinator, handoff builder, and safety verifier. Notes: [docs/MULTI_AGENT_NOTES.md](docs/MULTI_AGENT_NOTES.md). |
+| `src/finetuning/` | Dataset generator, `Qwen/Qwen3.5-4B` LoRA trainer, local structured order extractor, and Base vs. Fine-Tuned comparison runner. Notes: [docs/FINETUNING_NOTES.md](docs/FINETUNING_NOTES.md). |
+| `models/qwen35_4b_order_lora/` | Saved 18.77 MB PEFT LoRA adapter for `Qwen/Qwen3.5-4B` structured order extraction. |
+| `data/finetuning/` | Zero-leakage synthetic `train.jsonl` (160), `val.jsonl` (24), and `test.jsonl` (16) splits. |
 | `src/rag_comparison.py`, `src/multi_agent_comparison.py` | Paced paired-comparison runners (Without vs. With RAG; Single Agent vs. Multi-Agent). |
 | `data/knowledge/` | Synthetic restaurant policy Markdown documents indexed by RAG. |
 | `src/local_model.py` | Local Qwen3.5-4B and the parser for its XML tool calls. |
@@ -115,10 +118,12 @@ The model has no tool to confirm a draft, so only the customer can confirm.
 python -m src.cli --trace                # command-line chat (single agent); --trace shows tool calls
 python -m src.cli --trace --no-rag       # run without the RAG policy tool (baseline comparison)
 python -m src.cli --trace --multi-agent  # run the multi-agent workflow with coordination trace
+python -m src.cli --trace --extractor    # use local fine-tuned Qwen3.5-4B order extractor
 python -m src.rag                        # rebuild data/rag_index.json from data/knowledge/
+python -m src.finetuning.train           # retrain Qwen3.5-4B LoRA adapter locally (MPS/CUDA/CPU)
 ```
 
-In Streamlit (`streamlit run app.py`), use the sidebar toggles **Use policy knowledge base (RAG)** and **Use multi-agent mode** to compare configurations live and inspect the **Agent coordination** and **Tool calls** expanders. The index `data/rag_index.json` is built automatically on first start and rebuilt whenever any Markdown file in `data/knowledge/` changes.
+In Streamlit (`streamlit run app.py`), use the sidebar toggles **Use policy knowledge base (RAG)**, **Use multi-agent mode**, and **Use fine-tuned order extractor (Qwen3.5-4B)** to compare configurations live and inspect the **Agent coordination** and **Tool calls** expanders. The index `data/rag_index.json` is built automatically on first start and rebuilt whenever any Markdown file in `data/knowledge/` changes.
 
 For Colab: open `notebooks/demo.ipynb`, add `GROQ_API_KEY` as a Colab secret, and select **Runtime → Change runtime type → T4 GPU** for local mode. Run the cells one at a time.
 
@@ -130,7 +135,7 @@ python -m unittest discover tests
 
 The tests need no API key and no GPU. A scripted fake model replaces Qwen. The tests for the MCP client start the real MCP server, and the tests in `tests/test_app.py` run the real Streamlit page.
 
-Results: [docs/SPRINT_3_UNIT_TESTS.md](docs/SPRINT_3_UNIT_TESTS.md) (280 unit tests passing; Sprint 2 archive in [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md)), with the full output in `docs/test_results/`.
+Results: [docs/SPRINT_3_UNIT_TESTS.md](docs/SPRINT_3_UNIT_TESTS.md) (295 unit tests passing; Sprint 2 archive in [docs/SPRINT_2_UNIT_TESTS.md](docs/SPRINT_2_UNIT_TESTS.md)), with the full output in `docs/test_results/`.
 
 ## Evaluation
 
@@ -140,6 +145,7 @@ python -m src.evaluation --mode local --runs 1     # needs a GPU, for example in
 python -m src.evaluation --mode groq --only E-09 E-10 E-11
 python -m src.rag_comparison --mode groq --min-interval 7.0          # Comparison 1: Without vs. With RAG
 python -m src.multi_agent_comparison --mode groq --min-interval 7.0  # Comparison 2: Single vs. Multi-Agent
+python -m src.finetuning.compare                                     # Comparison 3: Base vs. Fine-Tuned Qwen3.5-4B
 ```
 
 Each scenario runs on a fresh database with the service day fixed to Friday 2026-11-06. The runner checks the tool trace, the drafts in the database, and key words in the answer. It grades each run as Pass, Partial, or Fail, and saves the details in `docs/eval_results/`.

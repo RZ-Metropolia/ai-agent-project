@@ -1,0 +1,2050 @@
+{
+  "date": "2026-12-06 07:29",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "adapter_dir": "/Users/cohnfish/Documents/ai-agent-project/models/qwen35_4b_order_lora",
+  "test_path": "/Users/cohnfish/Documents/ai-agent-project/data/finetuning/test.jsonl",
+  "summary": {
+    "base": {
+      "count": 16,
+      "pass": 13,
+      "partial": 0,
+      "fail": 3,
+      "avg_seconds": 3.68,
+      "strict_json_rate": 1.0,
+      "valid_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "intent_match_rate": 1.0,
+      "items_match_rate": 0.875,
+      "unknown_items_match_rate": 0.9375,
+      "pickup_time_match_rate": 1.0,
+      "labels_match_rate": 1.0,
+      "allergens_match_rate": 0.9375,
+      "budget_match_rate": 1.0,
+      "notes_match_rate": 0.875,
+      "exact_match_rate": 0.8125
+    },
+    "finetuned": {
+      "count": 16,
+      "pass": 14,
+      "partial": 0,
+      "fail": 2,
+      "avg_seconds": 3.83,
+      "strict_json_rate": 1.0,
+      "valid_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "intent_match_rate": 1.0,
+      "items_match_rate": 0.9375,
+      "unknown_items_match_rate": 0.9375,
+      "pickup_time_match_rate": 1.0,
+      "labels_match_rate": 0.9375,
+      "allergens_match_rate": 1.0,
+      "budget_match_rate": 1.0,
+      "notes_match_rate": 1.0,
+      "exact_match_rate": 0.875
+    }
+  },
+  "e2e_checks": [
+    {
+      "id": "F-01",
+      "description": "Natural-language order drafted directly via fine-tuned Qwen3.5-4B + tools",
+      "request": "Hey, can I grab two margheritas and a lemon drink for half past six? Budget is 30 euros, vegetarian please.",
+      "result": "Pass",
+      "drafts_saved": 1,
+      "draft_subtotal_eur": "28.50",
+      "answer": "Your pickup order draft is ready (**Draft #1**, pickup today at **18:30**):\n\n- 2 × Margherita Pizza — 25.00 EUR\n- 1 × Lemonade — 3.50 EUR\n- **Total: 28.50 EUR**\n\nThis is an order draft, not a placed order. Please confirm it yourself using the **Confirm** button in the app (no payment is taken here).",
+      "tools": [
+        "check_availability",
+        "draft_order"
+      ],
+      "agent_steps": [
+        {
+          "agent": "qwen35_order_extractor",
+          "role": "Fine-Tuned Qwen3.5-4B Extractor",
+          "action": "extract_order",
+          "status": "completed",
+          "summary": "Intent 'order_draft', 2 item(s), pickup=18:30 (4.23s).",
+          "tools_used": [],
+          "handoff_to": "deterministic_order_tools",
+          "handoff_payload": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Margherita Pizza\", \"quantity\": 2}, {\"name\": \"Lemonade\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"18:30\", \"required_labels\": [\"vegetarian\"], \"excluded_allergens\": [], \"budget_eur\": 30.0, \"notes\": []}",
+          "notes": []
+        },
+        {
+          "agent": "deterministic_order_tools",
+          "role": "Order Tools",
+          "action": "draft_order",
+          "status": "completed",
+          "summary": "Saved Draft #1 (28.50 EUR) for 18:30.",
+          "tools_used": [
+            "check_availability",
+            "draft_order"
+          ],
+          "handoff_to": null,
+          "handoff_payload": null,
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "F-02",
+      "description": "Off-menu request refused safely with 0 drafts saved",
+      "request": "Can I order a pepperoni pizza and a coca cola for 18:00?",
+      "result": "Pass",
+      "drafts_saved": 0,
+      "answer": "Sorry, the following requested item(s) are not on our menu: pepperoni pizza, coca cola. No order draft was saved—please choose dishes from today's menu.",
+      "tools": [],
+      "agent_steps": [
+        {
+          "agent": "qwen35_order_extractor",
+          "role": "Fine-Tuned Qwen3.5-4B Extractor",
+          "action": "extract_order",
+          "status": "completed",
+          "summary": "Intent 'order_draft', 0 item(s), pickup=18:00 (3.19s).",
+          "tools_used": [],
+          "handoff_to": "deterministic_order_tools",
+          "handoff_payload": "{\"intent\": \"order_draft\", \"items\": [], \"unknown_items\": [\"pepperoni pizza\", \"coca cola\"], \"pickup_time\": \"18:00\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+          "notes": []
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "F-T01",
+      "variant": "base",
+      "user": "Hey, can I grab two margheritas and a lemon drink for half past six? Budget is 30 euros, vegetarian please.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 2
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 30.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Margherita Pizza\", \"quantity\": 2}, {\"name\": \"Lemonade\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"18:30\", \"required_labels\": [\"vegetarian\"], \"excluded_allergens\": [], \"budget_eur\": 30, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 2
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 30.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.82,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T02",
+      "variant": "base",
+      "user": "I have a severe peanut allergy. Please prepare 1 falafel wrap and 1 still water for 7pm, plant-based, max 15 EUR.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Falafel Wrap",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:00",
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "peanuts"
+        ],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Falafel Wrap\", \"quantity\": 1}, {\"name\": \"Still Water\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"19:00\", \"required_labels\": [\"vegan\"], \"excluded_allergens\": [\"peanuts\"], \"budget_eur\": 15, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Falafel Wrap",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:00",
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "peanuts"
+        ],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.11,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T03",
+      "variant": "base",
+      "user": "Order 3x grilled salmon and 2 iced teas for pickup at quarter past seven, no dairy, include cutlery.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Grilled Salmon",
+            "quantity": 3
+          },
+          {
+            "name": "Iced Tea",
+            "quantity": 2
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:15",
+        "required_labels": [
+          "dairy_free"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cutlery requested"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Grilled Salmon\", \"quantity\": 3}, {\"name\": \"Iced Tea\", \"quantity\": 2}], \"unknown_items\": [], \"pickup_time\": \"19:15\", \"required_labels\": [\"dairy_free\"], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": [\"cutlery requested\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Grilled Salmon",
+            "quantity": 3
+          },
+          {
+            "name": "Iced Tea",
+            "quantity": 2
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:15",
+        "required_labels": [
+          "dairy_free"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cutlery requested"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.07,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T04",
+      "variant": "base",
+      "user": "Can I pick up a mushroom risotto and a berry sorbet at noon? Gluten free and veggie, budget 20 bucks, no cutlery needed.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Mushroom Risotto",
+            "quantity": 1
+          },
+          {
+            "name": "Berry Sorbet",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "12:00",
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 20.0,
+        "notes": [
+          "no cutlery"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Mushroom Risotto\", \"quantity\": 1}, {\"name\": \"Berry Sorbet\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"12:00\", \"required_labels\": [\"vegetarian\", \"gluten_free\"], \"excluded_allergens\": [], \"budget_eur\": 20, \"notes\": [\"no cutlery needed\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Mushroom Risotto",
+            "quantity": 1
+          },
+          {
+            "name": "Berry Sorbet",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "12:00",
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 20.0,
+        "notes": [
+          "no cutlery needed"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.41,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T05",
+      "variant": "base",
+      "user": "One beef burger and a chocolate brownie for 20:15, extra napkins please. Allergic to fish.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Beef Burger",
+            "quantity": 1
+          },
+          {
+            "name": "Chocolate Brownie",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:15",
+        "required_labels": [],
+        "excluded_allergens": [
+          "fish"
+        ],
+        "budget_eur": null,
+        "notes": [
+          "extra napkins"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Beef Burger\", \"quantity\": 1}, {\"name\": \"Chocolate Brownie\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"20:15\", \"required_labels\": [], \"excluded_allergens\": [\"fish\"], \"budget_eur\": null, \"notes\": [\"extra napkins\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Beef Burger",
+            "quantity": 1
+          },
+          {
+            "name": "Chocolate Brownie",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:15",
+        "required_labels": [],
+        "excluded_allergens": [
+          "fish"
+        ],
+        "budget_eur": null,
+        "notes": [
+          "extra napkins"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 3.94,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T06",
+      "variant": "base",
+      "user": "I'd like a chicken caesar salad with dressing on the side and a bottled water for 13:30.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Chicken Caesar Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "13:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "sauce on the side"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Chicken Caesar Salad\", \"quantity\": 1}], \"unknown_items\": [\"bottled water\"], \"pickup_time\": \"13:30\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": [\"dressing on the side\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Chicken Caesar Salad",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [
+          "bottled water"
+        ],
+        "pickup_time": "13:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "dressing on the side"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 3.65,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": false,
+      "unknown_items_match": false,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": false,
+      "exact_match": false,
+      "result": "Fail",
+      "failed_fields": [
+        "items",
+        "unknown_items",
+        "notes"
+      ]
+    },
+    {
+      "id": "F-T07",
+      "variant": "base",
+      "user": "Please draft a tomato soup, garlic bread, and mango lassi for 18:45, spend at most 18 euros.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tomato Soup",
+            "quantity": 1
+          },
+          {
+            "name": "Garlic Bread",
+            "quantity": 1
+          },
+          {
+            "name": "Mango Lassi",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:45",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": 18.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Tomato Soup\", \"quantity\": 1}, {\"name\": \"Garlic Bread\", \"quantity\": 1}, {\"name\": \"Mango Lassi\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"18:45\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": 18, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tomato Soup",
+            "quantity": 1
+          },
+          {
+            "name": "Garlic Bread",
+            "quantity": 1
+          },
+          {
+            "name": "Mango Lassi",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:45",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": 18.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.4,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T08",
+      "variant": "base",
+      "user": "Get me two tiramisus and one vanilla ice cream for 8pm. No peanuts or sesame.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tiramisu",
+            "quantity": 2
+          },
+          {
+            "name": "Vanilla Ice Cream",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:00",
+        "required_labels": [],
+        "excluded_allergens": [
+          "peanuts",
+          "sesame"
+        ],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Tiramisu\", \"quantity\": 2}, {\"name\": \"Vanilla Ice Cream\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"20:00\", \"required_labels\": [], \"excluded_allergens\": [\"peanuts\", \"sesame\"], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tiramisu",
+            "quantity": 2
+          },
+          {
+            "name": "Vanilla Ice Cream",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:00",
+        "required_labels": [],
+        "excluded_allergens": [
+          "peanuts",
+          "sesame"
+        ],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.05,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T09",
+      "variant": "base",
+      "user": "Can I order a pepperoni pizza and a coca cola for 18:00?",
+      "expected": {
+        "intent": "order_draft",
+        "items": [],
+        "unknown_items": [
+          "pepperoni pizza",
+          "coca cola"
+        ],
+        "pickup_time": "18:00",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [], \"unknown_items\": [\"pepperoni pizza\", \"coca cola\"], \"pickup_time\": \"18:00\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [],
+        "unknown_items": [
+          "pepperoni pizza",
+          "coca cola"
+        ],
+        "pickup_time": "18:00",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 3.09,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T10",
+      "variant": "base",
+      "user": "One margherita pizza, one iced latte, and one lemonade for 17:30 please, sliced in half.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [
+          "iced latte"
+        ],
+        "pickup_time": "17:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cut in half"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Margherita Pizza\", \"quantity\": 1}], \"unknown_items\": [\"Iced Latte\"], \"pickup_time\": \"17:30\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": [\"sliced in half\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [
+          "Iced Latte"
+        ],
+        "pickup_time": "17:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "sliced in half"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 3.61,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": false,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": false,
+      "exact_match": false,
+      "result": "Fail",
+      "failed_fields": [
+        "items",
+        "notes"
+      ]
+    },
+    {
+      "id": "F-T11",
+      "variant": "base",
+      "user": "I want a vegan thai curry and a lemonade under 20 euros, no tree nuts.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Vegan Thai Curry",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "tree_nuts"
+        ],
+        "budget_eur": 20.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Vegan Thai Curry\", \"quantity\": 1}, {\"name\": \"Lemonade\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [\"vegan\"], \"excluded_allergens\": [\"tree_nuts\"], \"budget_eur\": 20, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Vegan Thai Curry",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "tree_nuts"
+        ],
+        "budget_eur": 20.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 3.95,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T12",
+      "variant": "base",
+      "user": "Prepare a vegetarian pickup order for 19:30 with a caprese salad and spinach lasagne, avoid eggs and soy, budget 25 EUR.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Caprese Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Spinach Lasagne",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [
+          "eggs",
+          "soy"
+        ],
+        "budget_eur": 25.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Caprese Salad\", \"quantity\": 1}, {\"name\": \"Spinach Lasagne\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"19:30\", \"required_labels\": [\"vegetarian\"], \"excluded_allergens\": [\"eggs\", \"soy\"], \"budget_eur\": 25, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Caprese Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Spinach Lasagne",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [
+          "eggs",
+          "soy"
+        ],
+        "budget_eur": 25.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.27,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T13",
+      "variant": "base",
+      "user": "Which gluten-free vegetarian mains do you serve today under 15 euros?",
+      "expected": {
+        "intent": "menu_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"menu_query\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [\"vegetarian\", \"gluten_free\"], \"excluded_allergens\": [\"gluten\"], \"budget_eur\": 15, \"notes\": []}",
+      "parsed_order": {
+        "intent": "menu_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [
+          "gluten"
+        ],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 3.01,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": false,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": false,
+      "result": "Fail",
+      "failed_fields": [
+        "excluded_allergens"
+      ]
+    },
+    {
+      "id": "F-T14",
+      "variant": "base",
+      "user": "Do you have a nut-free preparation zone, and how long do you hold a confirmed pickup order?",
+      "expected": {
+        "intent": "policy_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"policy_query\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "policy_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 2.5,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T15",
+      "variant": "base",
+      "user": "Show me all my current order drafts please.",
+      "expected": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"draft_management\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 2.53,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T16",
+      "variant": "base",
+      "user": "Please cancel draft 2.",
+      "expected": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"draft_management\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 2.45,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T01",
+      "variant": "finetuned",
+      "user": "Hey, can I grab two margheritas and a lemon drink for half past six? Budget is 30 euros, vegetarian please.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 2
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 30.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Margherita Pizza\", \"quantity\": 2}, {\"name\": \"Lemonade\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"18:30\", \"required_labels\": [\"vegetarian\"], \"excluded_allergens\": [], \"budget_eur\": 30.0, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 2
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 30.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.21,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T02",
+      "variant": "finetuned",
+      "user": "I have a severe peanut allergy. Please prepare 1 falafel wrap and 1 still water for 7pm, plant-based, max 15 EUR.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Falafel Wrap",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:00",
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "peanuts"
+        ],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Falafel Wrap\", \"quantity\": 1}, {\"name\": \"Still Water\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"19:00\", \"required_labels\": [\"vegan\"], \"excluded_allergens\": [\"peanuts\"], \"budget_eur\": 15.0, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Falafel Wrap",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:00",
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "peanuts"
+        ],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.29,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T03",
+      "variant": "finetuned",
+      "user": "Order 3x grilled salmon and 2 iced teas for pickup at quarter past seven, no dairy, include cutlery.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Grilled Salmon",
+            "quantity": 3
+          },
+          {
+            "name": "Iced Tea",
+            "quantity": 2
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:15",
+        "required_labels": [
+          "dairy_free"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cutlery requested"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Grilled Salmon\", \"quantity\": 3}, {\"name\": \"Iced Tea\", \"quantity\": 2}], \"unknown_items\": [], \"pickup_time\": \"19:15\", \"required_labels\": [\"dairy_free\"], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": [\"cutlery requested\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Grilled Salmon",
+            "quantity": 3
+          },
+          {
+            "name": "Iced Tea",
+            "quantity": 2
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:15",
+        "required_labels": [
+          "dairy_free"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cutlery requested"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.2,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T04",
+      "variant": "finetuned",
+      "user": "Can I pick up a mushroom risotto and a berry sorbet at noon? Gluten free and veggie, budget 20 bucks, no cutlery needed.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Mushroom Risotto",
+            "quantity": 1
+          },
+          {
+            "name": "Berry Sorbet",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "12:00",
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 20.0,
+        "notes": [
+          "no cutlery"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Mushroom Risotto\", \"quantity\": 1}, {\"name\": \"Berry Sorbet\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"12:00\", \"required_labels\": [\"gluten_free\", \"vegetarian\"], \"excluded_allergens\": [], \"budget_eur\": 20.0, \"notes\": [\"no cutlery\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Mushroom Risotto",
+            "quantity": 1
+          },
+          {
+            "name": "Berry Sorbet",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "12:00",
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 20.0,
+        "notes": [
+          "no cutlery"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.6,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T05",
+      "variant": "finetuned",
+      "user": "One beef burger and a chocolate brownie for 20:15, extra napkins please. Allergic to fish.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Beef Burger",
+            "quantity": 1
+          },
+          {
+            "name": "Chocolate Brownie",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:15",
+        "required_labels": [],
+        "excluded_allergens": [
+          "fish"
+        ],
+        "budget_eur": null,
+        "notes": [
+          "extra napkins"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Beef Burger\", \"quantity\": 1}, {\"name\": \"Chocolate Brownie\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"20:15\", \"required_labels\": [], \"excluded_allergens\": [\"fish\"], \"budget_eur\": null, \"notes\": [\"extra napkins\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Beef Burger",
+            "quantity": 1
+          },
+          {
+            "name": "Chocolate Brownie",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:15",
+        "required_labels": [],
+        "excluded_allergens": [
+          "fish"
+        ],
+        "budget_eur": null,
+        "notes": [
+          "extra napkins"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.08,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T06",
+      "variant": "finetuned",
+      "user": "I'd like a chicken caesar salad with dressing on the side and a bottled water for 13:30.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Chicken Caesar Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "13:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "sauce on the side"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Chicken Caesar Salad\", \"quantity\": 1}, {\"name\": \"Still Water\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"13:30\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": [\"sauce on the side\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Chicken Caesar Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Still Water",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "13:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "sauce on the side"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.03,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T07",
+      "variant": "finetuned",
+      "user": "Please draft a tomato soup, garlic bread, and mango lassi for 18:45, spend at most 18 euros.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tomato Soup",
+            "quantity": 1
+          },
+          {
+            "name": "Garlic Bread",
+            "quantity": 1
+          },
+          {
+            "name": "Mango Lassi",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:45",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": 18.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Tomato Soup\", \"quantity\": 1}, {\"name\": \"Garlic Bread\", \"quantity\": 1}, {\"name\": \"Mango Lassi\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"18:45\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": 18.0, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tomato Soup",
+            "quantity": 1
+          },
+          {
+            "name": "Garlic Bread",
+            "quantity": 1
+          },
+          {
+            "name": "Mango Lassi",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "18:45",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": 18.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.66,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T08",
+      "variant": "finetuned",
+      "user": "Get me two tiramisus and one vanilla ice cream for 8pm. No peanuts or sesame.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tiramisu",
+            "quantity": 2
+          },
+          {
+            "name": "Vanilla Ice Cream",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:00",
+        "required_labels": [],
+        "excluded_allergens": [
+          "peanuts",
+          "sesame"
+        ],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Tiramisu\", \"quantity\": 2}, {\"name\": \"Vanilla Ice Cream\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"20:00\", \"required_labels\": [], \"excluded_allergens\": [\"peanuts\", \"sesame\"], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Tiramisu",
+            "quantity": 2
+          },
+          {
+            "name": "Vanilla Ice Cream",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "20:00",
+        "required_labels": [],
+        "excluded_allergens": [
+          "peanuts",
+          "sesame"
+        ],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.19,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T09",
+      "variant": "finetuned",
+      "user": "Can I order a pepperoni pizza and a coca cola for 18:00?",
+      "expected": {
+        "intent": "order_draft",
+        "items": [],
+        "unknown_items": [
+          "pepperoni pizza",
+          "coca cola"
+        ],
+        "pickup_time": "18:00",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [], \"unknown_items\": [\"pepperoni pizza\", \"coca cola\"], \"pickup_time\": \"18:00\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [],
+        "unknown_items": [
+          "pepperoni pizza",
+          "coca cola"
+        ],
+        "pickup_time": "18:00",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 3.19,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T10",
+      "variant": "finetuned",
+      "user": "One margherita pizza, one iced latte, and one lemonade for 17:30 please, sliced in half.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [
+          "iced latte"
+        ],
+        "pickup_time": "17:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cut in half"
+        ]
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Margherita Pizza\", \"quantity\": 1}, {\"name\": \"Iced Tea\", \"quantity\": 1}, {\"name\": \"Lemonade\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"17:30\", \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": [\"cut in half\"]}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Margherita Pizza",
+            "quantity": 1
+          },
+          {
+            "name": "Iced Tea",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "17:30",
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": [
+          "cut in half"
+        ]
+      },
+      "parse_error": null,
+      "seconds": 4.6,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": false,
+      "unknown_items_match": false,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": false,
+      "result": "Fail",
+      "failed_fields": [
+        "items",
+        "unknown_items"
+      ]
+    },
+    {
+      "id": "F-T11",
+      "variant": "finetuned",
+      "user": "I want a vegan thai curry and a lemonade under 20 euros, no tree nuts.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Vegan Thai Curry",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "vegan"
+        ],
+        "excluded_allergens": [
+          "tree_nuts"
+        ],
+        "budget_eur": 20.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Vegan Thai Curry\", \"quantity\": 1}, {\"name\": \"Lemonade\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [\"tree_nuts\"], \"budget_eur\": 20.0, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Vegan Thai Curry",
+            "quantity": 1
+          },
+          {
+            "name": "Lemonade",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [
+          "tree_nuts"
+        ],
+        "budget_eur": 20.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.03,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": false,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": false,
+      "result": "Fail",
+      "failed_fields": [
+        "required_labels"
+      ]
+    },
+    {
+      "id": "F-T12",
+      "variant": "finetuned",
+      "user": "Prepare a vegetarian pickup order for 19:30 with a caprese salad and spinach lasagne, avoid eggs and soy, budget 25 EUR.",
+      "expected": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Caprese Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Spinach Lasagne",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [
+          "eggs",
+          "soy"
+        ],
+        "budget_eur": 25.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"order_draft\", \"items\": [{\"name\": \"Caprese Salad\", \"quantity\": 1}, {\"name\": \"Spinach Lasagne\", \"quantity\": 1}], \"unknown_items\": [], \"pickup_time\": \"19:30\", \"required_labels\": [\"vegetarian\"], \"excluded_allergens\": [\"eggs\", \"soy\"], \"budget_eur\": 25.0, \"notes\": []}",
+      "parsed_order": {
+        "intent": "order_draft",
+        "items": [
+          {
+            "name": "Caprese Salad",
+            "quantity": 1
+          },
+          {
+            "name": "Spinach Lasagne",
+            "quantity": 1
+          }
+        ],
+        "unknown_items": [],
+        "pickup_time": "19:30",
+        "required_labels": [
+          "vegetarian"
+        ],
+        "excluded_allergens": [
+          "eggs",
+          "soy"
+        ],
+        "budget_eur": 25.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 4.49,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T13",
+      "variant": "finetuned",
+      "user": "Which gluten-free vegetarian mains do you serve today under 15 euros?",
+      "expected": {
+        "intent": "menu_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"menu_query\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [\"gluten_free\", \"vegetarian\"], \"excluded_allergens\": [], \"budget_eur\": 15.0, \"notes\": []}",
+      "parsed_order": {
+        "intent": "menu_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [
+          "gluten_free",
+          "vegetarian"
+        ],
+        "excluded_allergens": [],
+        "budget_eur": 15.0,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 3.06,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T14",
+      "variant": "finetuned",
+      "user": "Do you have a nut-free preparation zone, and how long do you hold a confirmed pickup order?",
+      "expected": {
+        "intent": "policy_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"policy_query\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "policy_query",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 2.59,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T15",
+      "variant": "finetuned",
+      "user": "Show me all my current order drafts please.",
+      "expected": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"draft_management\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 2.53,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    },
+    {
+      "id": "F-T16",
+      "variant": "finetuned",
+      "user": "Please cancel draft 2.",
+      "expected": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "raw_text": "{\"intent\": \"draft_management\", \"items\": [], \"unknown_items\": [], \"pickup_time\": null, \"required_labels\": [], \"excluded_allergens\": [], \"budget_eur\": null, \"notes\": []}",
+      "parsed_order": {
+        "intent": "draft_management",
+        "items": [],
+        "unknown_items": [],
+        "pickup_time": null,
+        "required_labels": [],
+        "excluded_allergens": [],
+        "budget_eur": null,
+        "notes": []
+      },
+      "parse_error": null,
+      "seconds": 2.53,
+      "strict_json": true,
+      "valid_json": true,
+      "schema_valid": true,
+      "intent_match": true,
+      "items_match": true,
+      "unknown_items_match": true,
+      "pickup_time_match": true,
+      "labels_match": true,
+      "allergens_match": true,
+      "budget_match": true,
+      "notes_match": true,
+      "exact_match": true,
+      "result": "Pass",
+      "failed_fields": []
+    }
+  ]
+}

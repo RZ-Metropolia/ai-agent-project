@@ -67,6 +67,24 @@ class AskTests(AgentTestCase):
         self.assertEqual([message.type for message in history][-2:], ["human", "ai"])
         self.assertEqual(len(history), 6)
 
+    def test_ask_with_extractor_uses_local_extraction_without_chat_model(self):
+        from src.finetuning.schema import ExtractedOrder
+        from tests.test_finetuning import FakeExtractor
+
+        raw = ExtractedOrder(
+            intent="order_draft",
+            items=[{"name": "Lemonade", "quantity": 1}],
+            pickup_time="18:00",
+        ).to_canonical_json()
+        # Chat model should never be called for a clear direct order draft.
+        chat_model = ScriptedModel(RuntimeError("should not call chat model"))
+        result, history = app_logic.ask(
+            chat_model, self.ctx, "One lemonade at 18:00", [], extractor=FakeExtractor([raw])
+        )
+        self.assertEqual(chat_model.calls, 0)
+        self.assertIn("3.50 EUR", result.answer)
+        self.assertEqual(len(history), 2)
+
 
 class TraceRowsTests(unittest.TestCase):
     def test_rows_show_the_tool_the_path_and_the_outcome(self):

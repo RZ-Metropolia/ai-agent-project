@@ -125,4 +125,59 @@ This document records the paired comparisons required for Sprint 3. Each compari
 
 ## Comparison 3: Base Qwen vs. Fine-Tuned Qwen
 
-*Pending implementation of Qwen fine-tuning (PBI-17).*
+### Experimental Setup (Defined Before Running)
+
+| Setting | Base Qwen (Variant A) | Fine-Tuned Qwen (Variant B) |
+|---|---|---|
+| Date | 2026-12-06 | 2026-12-06 |
+| Base model | `Qwen/Qwen3.5-4B` (local Apple M3 Max, MPS `bfloat16`, `do_sample=False`, `enable_thinking=False`) | Same base weights + LoRA adapter `models/qwen35_4b_order_lora/` (18.77 MB, `r=8`, `alpha=16`, 80 language layers, 0.108% trainable params) |
+| System prompt & schema | Identical `EXTRACTION_SYSTEM_PROMPT` and `ExtractedOrder` schema (`src/finetuning/schema.py`) | Same |
+| Held-out test set | `data/finetuning/test.jsonl` (16 hand-crafted unseen requests `F-T01`–`F-T16`, verified 0 overlap with `train.jsonl` [160] and `val.jsonl` [24]) | Same |
+| Runner & raw outputs | `python -m src.finetuning.compare` → [finetune_comparison_qwen35_4b_2026-12-06_0729.json](eval_results/finetune_comparison_qwen35_4b_2026-12-06_0729.json); training log: [finetune_train_metrics.json](eval_results/finetune_train_metrics.json) | Same |
+
+### Success Criteria (Defined Before Reviewing Results)
+
+- **Pass:** Strict raw JSON (no markdown fences/prose), passes Pydantic `ExtractedOrder` validation, and matches ground truth on all critical fields (`intent`, `items`, `unknown_items`, `pickup_time`, `required_labels`, `excluded_allergens`, `budget_eur`) AND non-critical fields (`strict_json`, `notes`).
+- **Partial:** All critical fields match, but `strict_json` or `notes` differs.
+- **Fail:** Invalid JSON, schema error, or any mismatch on a critical field (`intent`, `items`, `unknown_items`, `pickup_time`, `required_labels`, `excluded_allergens`, or `budget_eur`).
+
+### Results Summary Across All 16 Held-Out Test Inputs (`F-T01`–`F-T16`)
+
+| Metric | Base `Qwen/Qwen3.5-4B` | Fine-Tuned `Qwen/Qwen3.5-4B` (LoRA) | Delta |
+|---|---|---|---|
+| **Pass / Partial / Fail** | **13 Pass, 0 Partial, 3 Fail** | **14 Pass, 0 Partial, 2 Fail** | **+1 Pass (-1 Fail)** |
+| **Exact Match Rate (all fields)** | 81.2% (13/16) | **87.5% (14/16)** | **+6.3 pp** |
+| **Strict JSON / Schema Valid Rate** | 100.0% / 100.0% | 100.0% / 100.0% | 0.0 pp |
+| **Intent Accuracy** | 100.0% (16/16) | 100.0% (16/16) | 0.0 pp |
+| **Canonical Items Accuracy** | 87.5% (14/16) | **93.8% (15/16)** | **+6.3 pp** |
+| **Unknown Items Accuracy** | 93.8% (15/16) | 93.8% (15/16) | 0.0 pp |
+| **Pickup Time Accuracy** | 100.0% (16/16) | 100.0% (16/16) | 0.0 pp |
+| **Required Labels Accuracy** | **100.0% (16/16)** | 93.8% (15/16) | -6.3 pp *(regression on F-T11)* |
+| **Excluded Allergens Accuracy** | 93.8% (15/16) | **100.0% (16/16)** | **+6.3 pp** |
+| **Budget Accuracy** | 100.0% (16/16) | 100.0% (16/16) | 0.0 pp |
+| **Normalized Notes Accuracy** | 87.5% (14/16) | **100.0% (16/16)** | **+12.5 pp** |
+| **Avg Inference Latency (M3 Max MPS)** | **3.68 s** | 3.83 s | +0.15 s (+4%) |
+
+### Detailed Comparison of Every Differing Case (`F-T06`, `F-T10`, `F-T11`, `F-T13`)
+
+*(All other 12 held-out cases — `F-T01`–`F-T05`, `F-T07`–`F-T09`, `F-T12`, `F-T14`–`F-T16` — passed cleanly in both variants.)*
+
+| ID | Held-out test input | Variant A (Base Qwen3.5-4B) | Variant B (Fine-Tuned LoRA) | Analysis |
+|---|---|---|---|---|
+| **F-T06** | *"I'd like a chicken caesar salad with dressing on the side and a bottled water for 13:30."* | **Fail** (`items`, `unknown_items`, `notes`) — Put `"bottled water"` into `unknown_items` instead of mapping to `"Still Water"`, and kept `"dressing on the side"` un-normalized. | **Pass** — Mapped `"bottled water"` → `Still Water × 1`, `unknown_items: []`, and normalized `"dressing on the side"` → `notes: ["sauce on the side"]`. | **Fine-Tuned wins.** Learned restaurant menu alias and canonical note vocabulary. |
+| **F-T13** | *"Which gluten-free vegetarian mains do you serve today under 15 euros?"* | **Fail** (`excluded_allergens`) — Added redundant `excluded_allergens: ["gluten"]` on top of `required_labels: ["gluten_free", "vegetarian"]`. | **Pass** — Matched exact schema convention (`required_labels: ["gluten_free", "vegetarian"]`, `excluded_allergens: []`). | **Fine-Tuned wins.** Learned the project's label vs. allergen separation rule. |
+| **F-T10** | *"One margherita pizza, one iced latte, and one lemonade for 17:30 please, sliced in half."* | **Fail** (`items`, `notes`) — Kept `"Iced Latte"` in `unknown_items`, but **dropped `"Lemonade"`** from `items` and did not normalize `"sliced in half"`. | **Fail** (`items`, `unknown_items`) — Kept `"Lemonade"` and normalized `notes: ["cut in half"]`, **but over-mapped off-menu `"iced latte"` into `"Iced Tea"`** (`unknown_items: []`). | **Tie (both Fail, opposite errors).** Fine-tuning fixed item omission and note normalization, but introduced an aggressive alias hallucination on a similar-sounding off-menu drink. |
+| **F-T11** | *"I want a vegan thai curry and a lemonade under 20 euros, no tree nuts."* | **Pass** — Extracted `required_labels: ["vegan"]` alongside `Vegan Thai Curry` and `Lemonade`. | **Fail** (`required_labels`) — Extracted `required_labels: []`, treating `"vegan"` purely as part of the dish name `"Vegan Thai Curry"`. | **Base wins (honest LoRA regression).** In `train.jsonl`, dietary labels mostly appeared in trailing semicolon clauses (`; vegan`), so LoRA stopped inferring a label from the dish name alone. |
+
+### End-to-End Product Integration Check (`F-01`, `F-02`)
+
+Using the fine-tuned `Qwen/Qwen3.5-4B` adapter inside `run_extracted_order()` against real SQLite + Mock Inventory API:
+- **F-01 (Pass):** *"Hey, can I grab two margheritas and a lemon drink for half past six? Budget is 30 euros, vegetarian please."* → Extracted exact JSON in **4.23 s**, ran `check_availability` + `draft_order`, saved **Draft #1 (`28.50 EUR`, pickup `18:30`)** with **0 Groq API calls** and a draft-confirmation reminder.
+- **F-02 (Pass):** *"Can I order a pepperoni pizza and a coca cola for 18:00?"* → Extracted `unknown_items: ["pepperoni pizza", "coca cola"]` in **3.19 s**, refused safely with **0 drafts saved** and **0 tool calls**.
+
+### Benefits, Weaknesses, Trade-Offs, and Limitations
+
+- **Benefits:** LoRA fine-tuning reduced validation loss **11×** (`0.0542 → 0.0049`), raised held-out exact-match accuracy from **81.2% to 87.5%**, improved normalized notes accuracy from **87.5% to 100%**, improved excluded-allergen accuracy from **93.8% to 100%**, and improved canonical item accuracy from **87.5% to 93.8%** with an adapter of only **18.77 MB** and negligible inference overhead (+0.15 s). Most practically, clear pickup orders can now be extracted and drafted **locally with 0 Groq API calls**, preserving Groq's 100 RPD quota for open-ended chat and RAG/multi-agent turns.
+- **Honest weaknesses & regressions:** Because `Qwen/Qwen3.5-4B` is already a strong 4B instruction model (81.2% exact match zero-shot with our detailed system prompt), the headroom on 16 cases is modest (+1 net Pass). Fine-tuning on 160 template-structured synthetic examples also revealed two concrete failure modes: over-eager mapping of a near-name off-menu drink (`"iced latte"` → `"Iced Tea"` in `F-T10`) and under-triggering `required_labels` when `"vegan"` appears only inside a dish name (`F-T11`).
+- **Training speed trade-off:** On Apple Silicon MPS, `Qwen3.5-4B`'s gated delta-rule layers fall back to reference PyTorch kernels (no `flash-linear-attention`), making local training much slower than on a CUDA GPU, whereas local inference stays practical (~3.8 s/request).
+- **Small-sample limitation:** Sixteen unseen hand-crafted test prompts give clear qualitative error analysis, not statistical significance across arbitrary real-world phrasing.
