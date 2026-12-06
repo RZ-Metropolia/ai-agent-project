@@ -14,17 +14,6 @@ Limits:
 - The fine-tuned extractor needs the 4B base model and PyTorch on the local machine. It was not tested in the browser on a second machine.
 - The corrective retry (PBI-21) has still never been triggered in a real Groq run.
 
-## What changed across the three sprints
-
-| | Sprint 1 | Sprint 2 | Sprint 3 |
-|---|---|---|---|
-| Interface | Command-line chat, Colab notebook | Streamlit page with chat, cart, Confirm and Cancel | Same page, plus sidebar switches for RAG, multi-agent and the fine-tuned extractor |
-| Knowledge | Structured menu data in SQLite | Same | Plus 4 policy documents (allergens, kitchen, pickup, packaging) searched with TF-IDF RAG |
-| Agents | One Qwen agent with 6 tools | One agent with 6 direct tools + 2 MCP tools | Single agent kept as baseline; multi-agent mode with Coordinator, Menu & Policy Specialist, Order Specialist and Safety Verifier |
-| Models | Qwen on Groq; Qwen3.5-4B in Colab | Same | Plus a LoRA adapter on `Qwen/Qwen3.5-4B` for structured order extraction |
-| Unit tests | 154 | 239 | 299 |
-| Assistant evaluation | 8 scenarios | 11 scenarios + 1 Streamlit check | 13 scenarios + 3 paired comparisons + 1 Streamlit check |
-
 ## Increment shown
 
 1. **RAG on and off** (G-02 steps 1–2): *"Do you have cross-contamination warnings for peanut allergies in the kitchen?"* With RAG, the answer cites `allergen_and_cross_contamination.md` and says there is no nut-free preparation zone. Without RAG, in a new session, the assistant says it has no information and invents no policy.
@@ -63,17 +52,6 @@ Screenshots: [screenshots/](screenshots/). Entry points: `streamlit run app.py`;
 | PBI-24 (drafts after a page reload), PBI-25 (one long MCP connection) | Not selected in Sprint 3. A reload still starts a new session (seen again in G-02). |
 | PBI-15 (past pickup times), PBI-19 (security tests), PBI-20 (reserve stock) | Not selected. |
 
-## External API and services
-
-The inventory API is our own mock REST API; it worked in every scenario that needed stock, and the outage switch still makes Confirm fail safely. Groq's free tier was tightened to 10 requests per minute and 100 per day per model, so every live evaluation had to be paced and planned around the daily limit.
-
-## Responsible use
-
-- All data is synthetic: menu, stock, policy documents and fine-tuning examples. Passing tests do not prove real allergen or coeliac safety, and the policy documents say so.
-- The Groq API key stays in `.env` or a Colab secret and is never committed.
-- The assistant never orders or pays; only the customer's button confirms a draft, after a new stock check.
-- When retrieval finds nothing, the assistant says so instead of guessing (E-13, R-06).
-
 ## Feedback
 
 - **Feedback:** the Streamlit page should be more user-friendly.
@@ -106,11 +84,3 @@ The team did the retrospective together. The list shows the team's shared view.
 - **One specific improvement for future projects:** Involve more team members in the live evaluations and run each evaluation more than once, spread over several days and the members' own API keys, so results do not depend on one run or one daily limit.
 
 Sprint 2 improvement to check: "give each task an owner, an estimate and a due date, and merge each item as its own reviewed pull request by that date." Mostly done: each Sprint 3 item had an owner, an estimate and a target date in `SPRINT_3_BACKLOG.md`, and each capability was added as its own commit. We reviewed code by talking it through in the team while we wrote it.
-
-## What we learned across three sprints
-
-- **Evidence first.** An item is Done only when a named test or evaluation result supports it. This kept PBI-21 Partial for two sprints, although its unit tests pass.
-- **Automated checks need a human reader.** Keyword checks gave a false Fail (E-13) and partial results that were only a wording issue. Reading every answer and trace by hand found these cases.
-- **Keep the safety rules in code, not in the prompt.** Budgets, stock, opening hours and confirmation are enforced by the tools and the MCP server, so even a wrong model decision cannot save an invalid draft (e.g. local Qwen in Sprint 2, M-04 in Sprint 3).
-- **Each new capability has a cost.** RAG and multi-agent improved results, but used 75% and 41% more Groq calls. On a free tier with daily limits, this matters as much as accuracy.
-- **Small samples show behaviour, not reliability.** All our live comparisons are single runs on 6–16 inputs.
