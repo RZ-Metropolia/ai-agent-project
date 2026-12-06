@@ -15,7 +15,7 @@
 | 4 | PBI-10 | As a customer, I want a Streamlit ordering page with a chat and a cart, so that I can order without a notebook. | 8 | The chat sends requests to the agent. The cart shows the draft lines and the total from the tools. Confirm and Cancel work. The tool calls of each answer can be opened. The page starts with `streamlit run app.py`. | Done. G-01; `tests/test_app.py`. |
 | 5 | PBI-14 | As the team, we want unit tests for all project functions, so that changes do not break them. | 3 | Tests cover the normal, empty, and error path of each tool, the draft rules, the MCP server functions, the MCP client, and the page logic. The results are saved in the repository. | Done. 239 tests pass; `SPRINT_2_UNIT_TESTS.md`. |
 | 6 | PBI-23 | As the team, we want a Sprint 2 evaluation, so that we know the old tasks still work and the MCP path works. | 3 | The Sprint 1 scenarios run again. At least one MCP success, one MCP edge or failure, and one Streamlit scenario are recorded. Groq and local Qwen are compared. | **Partial.** Groq and Streamlit are recorded. Local Qwen is not run yet. |
-| 7 | PBI-22 | As the team, we want clear criteria for the E-03 and E-05 answers, so that "Partial" has a decision behind it. | 1 | The team decides whether the answer must name the second allergen (E-03) and the nearest dish (E-05). The criteria or the prompt are updated. | To do. |
+| 7 | PBI-22 | As the team, we want clear criteria for the E-03 and E-05 answers, so that "Partial" has a decision behind it. | 1 | The team decides whether the answer must name the second allergen (E-03) and the nearest dish (E-05). The criteria or the prompt are updated. | Done in Sprint 3 (2026-12-06): see `SPRINT_3_EVALUATION.md` section 1c. |
 
 ## Next-sprint candidates
 
@@ -60,4 +60,5 @@
 | Sprint 2 Planning `[date]` | PBI-11 changed: the MCP server exposes three new order-draft tools, not the six Sprint 1 tools. Estimate 8 → 5. | The course asks for at least one useful MCP tool and says that not every tool must move. Keeping the six tools as direct calls avoids regressions. |
 | Sprint 2 Planning `[date]` | PBI-14 widened from "tool functions" to all project functions, with saved results. New: PBI-23 (Sprint 2 evaluation). | Sprint 2 course requirements. |
 | 2026-11-15 | PBI-22 widened to E-03. New: PBI-24 (sessions after a reload), PBI-25 (one long MCP connection). | Sprint 2 evaluation: E-03 became Partial on Groq. Limits found while building the page and the MCP client. |
+| 2026-12-06 | PBI-22 Done: the safety verdict stays critical; naming every allergen and the closest dish are asked for in the prompt but stay non-critical. | Product Owner decision in Sprint 3; E-05 moved from Partial to Pass in a full live re-run. |
 | 2026-11-15 | Sprint 1 statuses set to Done; Product Owner name added. | They were still "To do" and `[Name]` after Sprint 1. |

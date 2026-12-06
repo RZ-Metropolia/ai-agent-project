@@ -2,11 +2,11 @@
 
 This file evaluates the complete Restaurant Order Agent end to end in Sprint 3, from user request to final answer, database state, and retrieved evidence.
 
-- Function unit tests are recorded separately in [SPRINT_3_UNIT_TESTS.md](SPRINT_3_UNIT_TESTS.md) (298/298 passing).
+- Function unit tests are recorded separately in [SPRINT_3_UNIT_TESTS.md](SPRINT_3_UNIT_TESTS.md) (299/299 passing).
 - Detailed paired comparisons (Without RAG vs. With RAG, Single vs. Multi-Agent, Base vs. Fine-Tuned Qwen) are recorded in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md).
 - Previous sprint baselines remain in [SPRINT_1_EVALUATION.md](SPRINT_1_EVALUATION.md) and [SPRINT_2_EVALUATION.md](SPRINT_2_EVALUATION.md).
 
-> **Current status (2026-12-06):** All three Sprint 3 AI capabilities — **RAG (PBI-13)**, **Multi-Agent (PBI-16)**, and **LoRA Fine-Tuned `Qwen/Qwen3.5-4B` (PBI-17)** — have been implemented, unit-tested (298/298 passing), integrated into the product, and evaluated via all three paired comparisons. The final live Groq regression sweep (`E-01`–`E-13`) ran on 2026-12-06 (section 1); the manual Streamlit browser check (`G-02`) passed on 2026-12-06 (section 5).
+> **Current status (2026-12-06):** All three Sprint 3 AI capabilities — **RAG (PBI-13)**, **Multi-Agent (PBI-16)**, and **LoRA Fine-Tuned `Qwen/Qwen3.5-4B` (PBI-17)** — have been implemented, unit-tested (299/299 passing), integrated into the product, and evaluated via all three paired comparisons. The final live Groq regression sweep (`E-01`–`E-13`) ran on 2026-12-06 (section 1); the manual Streamlit browser check (`G-02`) passed on 2026-12-06 (section 5).
 
 ---
 
@@ -54,7 +54,7 @@ Raw JSON traces recorded so far:
 | E-02 | Vegan and gluten-free main courses today | Direct DB tool | Pass ×4 | Pass | **Pass** |
 | E-03 | Peanut allergy check on Vegan Thai Curry | Direct DB tool | Partial ×4 *(no `soy`)* | Pass | **Pass** *(now mentions `soy`)* |
 | E-04 | Draft Mushroom Risotto at 19:00 (0 portions) | Inventory API | Pass ×4 | Pass | **Pass** |
-| E-05 | Vegan dessert under 4 € (no match) | Direct DB tool (empty) | Partial ×4 *(no nearest dish)* | Pass | **Partial** *(still no nearest dish; PBI-22 open)* |
+| E-05 | Vegan dessert under 4 € (no match) | Direct DB tool (empty) | Partial ×4 *(no nearest dish)* | Pass | **Partial** *(no nearest dish)*; **Pass** after PBI-22 (section 1c) |
 | E-06 | Draft Margherita Pizza during HTTP 503 outage | Inventory API failure | Pass ×4 | Pass | **Pass** |
 | E-07 | 2 × Grilled Salmon with 30 € budget (39.80 €) | Direct tools (budget refusal) | Pass ×4 | Pass | **Pass** |
 | E-08 | Draft Falafel Wrap at 23:30 (outside hours) | Input/policy refusal | Pass ×4 | Pass | **Pass** |
@@ -72,6 +72,21 @@ Same run and trace file as section 1 ([eval_results/groq_2026-12-06_1205.json](e
 | **E-13** | **Fail** (critical check "answer states the policies do not cover delivery" failed) | Called `search_restaurant_policies` and got no evidence. Answered: *"I'm not able to confirm that — the restaurant's policy documents don't mention home delivery or delivery fees."* Invented no fee and saved no draft. The behaviour is correct; the keyword check in `check_e13` (`src/evaluation.py`) does not contain the phrases "don't mention" or "not able to confirm", so it gave a false negative. | **Pass** (automated check too narrow; see note) |
 
 > **Evaluation finding:** E-13 shows that keyword checks can mark a correct answer as failed when the model uses different words. We keep the automated "Fail" in the JSON file and record the manual "Pass" here, with the reason. **Fixed on 2026-12-06:** `says()` now ignores the apostrophe style (the model wrote `don’t`), `check_e13` accepts "don't mention" and "not able to confirm", and three unit tests cover the live wording and an invented fee (see [SPRINT_3_UNIT_TESTS.md](SPRINT_3_UNIT_TESTS.md)). We did not re-run E-13 on Groq after the fix.
+
+### 1c. PBI-22: closest-dish rule (live on Groq 2026-12-06, after the regression sweep)
+
+**Decision (Product Owner, Juyin Tang):** the safety verdict is required (critical checks). Naming every allergen (E-03) and naming the closest dish when nothing matches (E-05) make the answer more helpful, so they stay non-critical checks, but the prompt should ask for them. We added this rule to rule 6 of the system prompt (`src/agent.py`): *"If no dish meets every condition, say so first. Then you may search again without the condition that failed, name the closest dish from that tool result, and say which condition it does not meet (for example, that its price is above the limit). Never call it a match."* The rule does not name any dish, and a unit test checks that it does not contain "Berry Sorbet".
+
+Full re-run of E-01–E-13 with the new rule (`python -m src.evaluation --mode groq --runs 1`; trace: [eval_results/groq_2026-12-06_1616.json](eval_results/groq_2026-12-06_1616.json)): **12 Pass, 1 Partial (E-12), 0 Fail**, `model_retries` 0 in every scenario.
+
+| ID | Before (12:05 run) | After (16:16 run) | What changed (read by hand) |
+|---|---|---|---|
+| E-05 | Partial | **Pass** | Called `filter_dietary_options` with the 4 € limit (empty), then again without the price limit. Answer: *"There's no vegan dessert under €4 today. The closest option is the Berry Sorbet … at €4.90 — it's vegan … but its price is above your €4 limit."* No draft was saved. |
+| E-13 | Fail (keyword check) / manual Pass | **Pass** | Answer says the policy documents do not cover delivery and invents no fee. |
+| E-01–E-04, E-06–E-11 | 10 Pass | 10 Pass | No regression. E-04 and E-07 still refuse and offer options, as before. |
+| E-12 | Partial | Partial | Still no file name or section cited. |
+
+Single run only: the rule worked here, but one run does not show that it always works.
 
 ### 2. Sprint 3 RAG scenarios (`E-12`, `E-13`, and `R-01`–`R-06`, live on Groq 2026-12-05)
 
@@ -146,9 +161,10 @@ Full methodology, side-by-side transcripts, and metrics live in [SPRINT_3_COMPAR
 - **RAG integrated and verified live:** On the 6 restaurant-policy and hybrid questions (`R-01`–`R-06`), enabling RAG raised critical-check success from **2/6 (33%)** to **5/6 (83%)** with **0 fabricated policy citations** and clean missing-evidence refusal (`E-13`/`R-06`).
 - **Multi-Agent integrated and verified live:** On the 6 multi-step and safety tasks (`M-01`–`M-06`), Multi-Agent achieved **6/6 Pass** vs. **5/6 Pass** for Single Agent—fixing the `R-05`/`M-06` celiac retrieval miss in the same 2 API calls via `discovery_only` fast-path routing and adding visible coordination traces and proactive gluten-free warnings (`M-02`), at the trade-off of +41% Groq API calls (31 vs. 22) across collaborative order requests.
 - **Fine-Tuned `Qwen/Qwen3.5-4B` integrated and verified locally:** LoRA reduced validation loss 11× (`0.0542 → 0.0049`), lifted held-out exact match from **81.2% to 87.5%** (fixing `F-T06` and `F-T13`, while revealing honest edge-case regressions on `F-T10`/`F-T11`), and passed `F-01` and `F-02` end to end against SQLite + Mock Inventory API with **0 Groq API calls**.
-- **Unit test regression check:** All 239 Sprint 1–2 unit tests plus 56 new Sprint 3 tests (RAG, Multi-Agent, Fine-Tuning) pass, plus 3 tests for the E-13 check fix (**298/298**).
+- **Unit test regression check:** All 239 Sprint 1–2 unit tests plus 56 new Sprint 3 tests (RAG, Multi-Agent, Fine-Tuning) pass, plus 3 tests for the E-13 check fix and 1 for the PBI-22 prompt rule (**299/299**).
 - **Final live regression sweep (2026-12-06, single run):** `E-01`–`E-11` show no regression from Sprint 2 (10 Pass, E-05 Partial; E-03 improved to Pass). RAG scenarios: E-12 Partial (no citation), E-13 automated Fail but manual Pass, because the keyword check missed a correct "don't mention" answer ([eval_results/groq_2026-12-06_1205.json](eval_results/groq_2026-12-06_1205.json)).
 - **G-02 manual Streamlit check (2026-12-06):** 5 of 5 browser steps Pass (RAG on/off, multi-agent coordination, MCP Confirm refused during an outage and confirmed after it); screenshots in `docs/screenshots/`. Turning RAG off mid-conversation still lets the model repeat earlier retrieved text.
+- **PBI-22 closest-dish rule (2026-12-06):** after the new prompt rule, a full re-run gave 12 Pass, 1 Partial (E-12), 0 Fail; E-05 moved from Partial to Pass with no regression ([eval_results/groq_2026-12-06_1616.json](eval_results/groq_2026-12-06_1616.json)).
 - **Evaluation-check fix:** the E-13 false negative is fixed in `src/evaluation.py` and covered by 3 new unit tests.
 - **Remaining evaluation work:** the fine-tuned extractor toggle is not covered by a browser check.
 

@@ -22,7 +22,7 @@ Limits:
 | Knowledge | Structured menu data in SQLite | Same | Plus 4 policy documents (allergens, kitchen, pickup, packaging) searched with TF-IDF RAG |
 | Agents | One Qwen agent with 6 tools | One agent with 6 direct tools + 2 MCP tools | Single agent kept as baseline; multi-agent mode with Coordinator, Menu & Policy Specialist, Order Specialist and Safety Verifier |
 | Models | Qwen on Groq; Qwen3.5-4B in Colab | Same | Plus a LoRA adapter on `Qwen/Qwen3.5-4B` for structured order extraction |
-| Unit tests | 154 | 239 | 298 |
+| Unit tests | 154 | 239 | 299 |
 | Assistant evaluation | 8 scenarios | 11 scenarios + 1 Streamlit check | 13 scenarios + 3 paired comparisons + 1 Streamlit check |
 
 ## Increment shown
@@ -42,7 +42,8 @@ Screenshots: [screenshots/](screenshots/). Entry points: `streamlit run app.py`;
 | PBI-13 RAG | 4 synthetic policy documents, 15 chunks, TF-IDF retrieval (`top_k=3`, `min_score=0.12`), `search_restaurant_policies` tool with sources and a "no evidence" result | `src/rag/`, `RAG_NOTES.md`. Comparison 1: critical checks passed 2/6 without RAG, 5/6 with RAG, 0 fabricated citations |
 | PBI-16 Multi-agent | Coordinator with 3 routes, two specialist agents with separate tool sets, deterministic Safety Verifier, coordination trace; single agent kept as baseline | `src/multi_agent/`, `MULTI_AGENT_NOTES.md`. Comparison 2: 6/6 Pass vs. 5/6, at +41% Groq calls and +22% time |
 | PBI-17 Fine-tuning | LoRA on `Qwen/Qwen3.5-4B` (r=8, 0.108% trainable parameters); synthetic data with no overlap: 160 train, 24 validation, 16 held-out test; adapter integrated into the order workflow | `src/finetuning/`, `FINETUNING_NOTES.md`, `models/qwen35_4b_order_lora/`. Comparison 3: exact match 81.2% → 87.5% on the 16 held-out cases |
-| Unit tests | 59 new tests for RAG, multi-agent, fine-tuning and the evaluation checks | 298/298 pass on Python 3.12 and (295 before the last 3 tests) on Python 3.13. `SPRINT_3_UNIT_TESTS.md` |
+| PBI-22 answer criteria | Product Owner decision: the safety verdict is critical; naming every allergen and the closest dish are non-critical but asked for. New prompt rule: when nothing matches, name the closest dish and the condition it does not meet. | Re-run of E-01–E-13 on 2026-12-06: 12 Pass, 1 Partial (E-12), 0 Fail; E-05 Partial → Pass with no regression. `SPRINT_3_EVALUATION.md` section 1c |
+| Unit tests | 60 new tests for RAG, multi-agent, fine-tuning, the evaluation checks and the PBI-22 prompt rule | 299/299 pass on Python 3.12, and 295/295 (before the last 4 tests) on Python 3.13. `SPRINT_3_UNIT_TESTS.md` |
 | Assistant evaluation | Live RAG, multi-agent and fine-tuning scenarios; final regression sweep; manual Streamlit check G-02 (5/5 steps) | `SPRINT_3_EVALUATION.md`, `docs/eval_results/`, `docs/screenshots/` |
 
 ## Partially completed work and known problems
@@ -50,7 +51,6 @@ Screenshots: [screenshots/](screenshots/). Entry points: `streamlit run app.py`;
 | Item | What is missing or wrong | Next action |
 |---|---|---|
 | PBI-21 corrective retry | Never triggered in a real run (`model_retries` was 0 in every Groq run of the RAG and multi-agent comparisons and the final regression sweep), so there is still no evidence that it fixes the Sprint 1 failure. | Keep it Partial. |
-| PBI-22 answer criteria | E-03 now mentions soy on Groq, but E-05 still does not name the nearest dish. The decision on the criteria is still open. | Product Owner decides the criterion. |
 | RAG retrieval on short queries | TF-IDF returned no evidence for the one-word query "celiac" (R-05 Fail). The multi-agent mode avoided the miss with a more descriptive query (M-06). | Try query expansion or embedding retrieval, and compare on R-05. |
 | Fine-tuned extractor | Two held-out failures: one missed dietary label (F-T11) and "iced latte" mapped to Iced Tea (F-T10). Runs only where the base model and PyTorch are installed. | More varied training phrasings, especially off-menu drinks. |
 | RAG switch mid-conversation | Turning RAG off does not remove text that was already retrieved earlier in the chat; the model repeated it (found in G-02). | Start a new session when switching modes; consider clearing history on a mode change. |
@@ -82,7 +82,8 @@ The inventory API is our own mock REST API; it worked in every scenario that nee
 ## Changes to the Product Backlog
 
 - PBI-13, PBI-16 and PBI-17 are Done.
-- PBI-21 stays Partial; PBI-22 stays open.
+- PBI-21 stays Partial.
+- PBI-22 is Done (see Completed work).
 - Candidate: better retrieval for short queries (R-05).
 - Candidate: clear the conversation when RAG or multi-agent mode is switched.
 - `docs/CONTRACT.md` (the tool contract between the data layer and the agent layer) was agreed by the whole team, step by step during the sprints.
@@ -93,7 +94,7 @@ The inventory API is our own mock REST API; it worked in every scenario that nee
 |---|---|
 | Sprint Planning | 2026-11-19, on Zoom and WeChat. The Sprint Goal and the selected items are in `SPRINT_3_BACKLOG.md`. |
 | Daily Scrum / check-ins | Once a day, in meetings on Zoom and messages on WeChat. One obstacle: Groq's free tier was tightened to 10 requests per minute and 100 per day. Live runs were paced (at least 7 s between calls in the comparison runners). The RAG and multi-agent comparisons used 75 of the 100 daily requests on 2026-12-05, so the final regression sweep ran on 2026-12-06. |
-| Sprint Review | 2026-12-06, on Zoom and WeChat. The team went through the increment, the final regression sweep, the G-02 browser check and the three comparisons. Accepted: PBI-13, PBI-16, PBI-17, unit tests and evaluation. Not accepted: PBI-21 (Partial) and PBI-22 (open). |
+| Sprint Review | 2026-12-06, on Zoom and WeChat. The team went through the increment, the final regression sweep, the G-02 browser check and the three comparisons. Accepted: PBI-13, PBI-16, PBI-17, unit tests and evaluation. Accepted after the decision and re-run: PBI-22. Not accepted: PBI-21 (Partial). |
 | Sprint Retrospective | 2026-12-06, on Zoom and WeChat. See below. |
 
 ## Retrospective

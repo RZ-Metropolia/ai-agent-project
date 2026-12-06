@@ -1,5 +1,5 @@
 Command: python -m unittest discover tests -v
-Date: 2026-12-06 12:59, Python 3.12.16, macOS arm64
+Date: 2026-12-06 16:21, Python 3.12.16, macOS arm64
 
 test_garbled_tool_call_is_tried_again (test_agent.AgentLoopTests.test_garbled_tool_call_is_tried_again) ... ok
 test_garbled_tool_calls_stop_after_the_retries (test_agent.AgentLoopTests.test_garbled_tool_calls_stop_after_the_retries) ... ok
@@ -11,6 +11,7 @@ test_retry_adds_a_note_with_the_tool_names_and_does_not_keep_it (test_agent.Agen
 test_round_limit_stops_the_loop (test_agent.AgentLoopTests.test_round_limit_stops_the_loop) ... ok
 test_system_prompt_has_the_pickup_hours (test_agent.AgentLoopTests.test_system_prompt_has_the_pickup_hours) ... ok
 test_system_prompt_includes_rag_rules_only_when_rag_is_enabled (test_agent.AgentLoopTests.test_system_prompt_includes_rag_rules_only_when_rag_is_enabled) ... ok
+test_system_prompt_offers_the_closest_dish_without_calling_it_a_match (test_agent.AgentLoopTests.test_system_prompt_offers_the_closest_dish_without_calling_it_a_match) ... ok
 test_system_prompt_says_only_the_customer_confirms (test_agent.AgentLoopTests.test_system_prompt_says_only_the_customer_confirms) ... ok
 test_thinking_is_removed_from_the_answer (test_agent.AgentLoopTests.test_thinking_is_removed_from_the_answer) ... ok
 test_tool_call_limit_stops_before_running_the_calls (test_agent.AgentLoopTests.test_tool_call_limit_stops_before_running_the_calls) ... ok
@@ -42,29 +43,29 @@ test_messages_for_the_chat_template (test_agent.XmlParserTests.test_messages_for
 test_parses_qwen_tool_calls (test_agent.XmlParserTests.test_parses_qwen_tool_calls) ... ok
 test_plain_answer_has_no_calls (test_agent.XmlParserTests.test_plain_answer_has_no_calls) ... ok
 test_text_values_and_several_calls (test_agent.XmlParserTests.test_text_values_and_several_calls) ... ok
-test_assistant_cancels_a_draft_through_mcp_and_the_cart_follows (test_app.AppTests.test_assistant_cancels_a_draft_through_mcp_and_the_cart_follows) ... 2026-12-06 12:59:48.273 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_assistant_cancels_a_draft_through_mcp_and_the_cart_follows (test_app.AppTests.test_assistant_cancels_a_draft_through_mcp_and_the_cart_follows) ... 2026-12-06 16:21:32.283 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_cancel_button_cancels_through_the_mcp_server (test_app.AppTests.test_cancel_button_cancels_through_the_mcp_server) ... 2026-12-06 12:59:49.856 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_cancel_button_cancels_through_the_mcp_server (test_app.AppTests.test_cancel_button_cancels_through_the_mcp_server) ... 2026-12-06 16:21:33.876 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_confirm_button_confirms_through_the_mcp_server (test_app.AppTests.test_confirm_button_confirms_through_the_mcp_server) ... 2026-12-06 12:59:51.083 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_confirm_button_confirms_through_the_mcp_server (test_app.AppTests.test_confirm_button_confirms_through_the_mcp_server) ... 2026-12-06 16:21:35.090 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_confirm_is_refused_during_an_inventory_outage (test_app.AppTests.test_confirm_is_refused_during_an_inventory_outage) ... 2026-12-06 12:59:52.344 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_confirm_is_refused_during_an_inventory_outage (test_app.AppTests.test_confirm_is_refused_during_an_inventory_outage) ... 2026-12-06 16:21:36.291 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_example_button_sends_its_request (test_app.AppTests.test_example_button_sends_its_request) ... 2026-12-06 12:59:53.588 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_example_button_sends_its_request (test_app.AppTests.test_example_button_sends_its_request) ... 2026-12-06 16:21:37.541 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_first_view_creates_the_database_and_shows_the_service_day (test_app.AppTests.test_first_view_creates_the_database_and_shows_the_service_day) ... 2026-12-06 12:59:54.218 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_first_view_creates_the_database_and_shows_the_service_day (test_app.AppTests.test_first_view_creates_the_database_and_shows_the_service_day) ... 2026-12-06 16:21:38.199 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_missing_key_shows_what_to_do_and_no_chat (test_app.AppTests.test_missing_key_shows_what_to_do_and_no_chat) ... 2026-12-06 12:59:54.571 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_missing_key_shows_what_to_do_and_no_chat (test_app.AppTests.test_missing_key_shows_what_to_do_and_no_chat) ... 2026-12-06 16:21:38.565 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_model_error_shows_a_friendly_answer (test_app.AppTests.test_model_error_shows_a_friendly_answer) ... 2026-12-06 12:59:54.923 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_model_error_shows_a_friendly_answer (test_app.AppTests.test_model_error_shows_a_friendly_answer) ... 2026-12-06 16:21:38.917 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_multi_agent_toggle_runs_multi_agent_and_shows_coordination_trace (test_app.AppTests.test_multi_agent_toggle_runs_multi_agent_and_shows_coordination_trace) ... 2026-12-06 12:59:55.565 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_multi_agent_toggle_runs_multi_agent_and_shows_coordination_trace (test_app.AppTests.test_multi_agent_toggle_runs_multi_agent_and_shows_coordination_trace) ... 2026-12-06 16:21:39.561 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_rag_policy_question_shows_rag_path_in_tool_calls (test_app.AppTests.test_rag_policy_question_shows_rag_path_in_tool_calls) ... 2026-12-06 12:59:56.236 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_rag_policy_question_shows_rag_path_in_tool_calls (test_app.AppTests.test_rag_policy_question_shows_rag_path_in_tool_calls) ... 2026-12-06 16:21:40.202 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_rag_toggle_reloads_model_without_rag (test_app.AppTests.test_rag_toggle_reloads_model_without_rag) ... 2026-12-06 12:59:56.879 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_rag_toggle_reloads_model_without_rag (test_app.AppTests.test_rag_toggle_reloads_model_without_rag) ... 2026-12-06 16:21:40.846 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
-test_request_shows_the_answer_the_tool_calls_and_the_draft (test_app.AppTests.test_request_shows_the_answer_the_tool_calls_and_the_draft) ... 2026-12-06 12:59:57.241 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+test_request_shows_the_answer_the_tool_calls_and_the_draft (test_app.AppTests.test_request_shows_the_answer_the_tool_calls_and_the_draft) ... 2026-12-06 16:21:41.210 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
 ok
 test_answer_and_history_for_the_next_request (test_app_logic.AskTests.test_answer_and_history_for_the_next_request) ... ok
 test_ask_with_extractor_uses_local_extraction_without_chat_model (test_app_logic.AskTests.test_ask_with_extractor_uses_local_extraction_without_chat_model) ... ok
@@ -161,7 +162,7 @@ test_no_matching_draft (test_mcp_client.RealServerTests.test_no_matching_draft) 
 test_other_session_cannot_change_a_draft (test_mcp_client.RealServerTests.test_other_session_cannot_change_a_draft) ... ok
 test_server_offers_its_three_tools (test_mcp_client.RealServerTests.test_server_offers_its_three_tools) ... ok
 test_server_that_cannot_start_is_unavailable (test_mcp_client.RealServerTests.test_server_that_cannot_start_is_unavailable) ... ok
-test_server_that_does_not_answer_is_unavailable_after_the_timeout (test_mcp_client.RealServerTests.test_server_that_does_not_answer_is_unavailable_after_the_timeout) ... Process group termination failed for PID 7594: [Errno 1] Operation not permitted, falling back to simple terminate
+test_server_that_does_not_answer_is_unavailable_after_the_timeout (test_mcp_client.RealServerTests.test_server_that_does_not_answer_is_unavailable_after_the_timeout) ... Process group termination failed for PID 10456: [Errno 1] Operation not permitted, falling back to simple terminate
 ok
 test_custom_server_command (test_mcp_client.ServerParametersTests.test_custom_server_command) ... ok
 test_server_gets_the_database_and_service_day_of_the_context (test_mcp_client.ServerParametersTests.test_server_gets_the_database_and_service_day_of_the_context) ... ok
@@ -316,6 +317,6 @@ test_unknown_word_returns_an_empty_list (test_tools.SearchMenuTests.test_unknown
 test_word_searches_name_and_description_ignoring_case (test_tools.SearchMenuTests.test_word_searches_name_and_description_ignoring_case) ... ok
 
 ----------------------------------------------------------------------
-Ran 298 tests in 24.617s
+Ran 299 tests in 24.843s
 
 OK

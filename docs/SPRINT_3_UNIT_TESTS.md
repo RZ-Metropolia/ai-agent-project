@@ -16,11 +16,11 @@ The tests need no API key, no network access, and no GPU. Each test builds a fre
 |---|---|
 | Date | 2026-12-06 |
 | Environment | Python 3.12.16, macOS arm64, `fastapi` 0.162.0, `langchain-core` 1.7.6, `mcp` 1.30.0, `pydantic` 2.14.2, `streamlit` 1.67.0 (Juyin's machine) |
-| Result | **298 tests ran, 298 passed, 0 failed** |
-| Earlier run | 295/295 on Python 3.13.18 (another team member's machine), before the 3 evaluation-check tests were added. The suite passes on both Python 3.12 and 3.13. |
+| Result | **299 tests ran, 299 passed, 0 failed** |
+| Earlier run | 295/295 on Python 3.13.18 (another team member's machine), before the 3 evaluation-check tests and the PBI-22 prompt test were added. The suite passes on both Python 3.12 and 3.13. |
 | Full output | [test_results/sprint3_unit_tests.txt](test_results/sprint3_unit_tests.txt) |
 
-Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **59 new tests** (21 for RAG, 20 for Multi-Agent, 15 for Fine-Tuning & product integration, 3 for the E-13 evaluation check) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests").
+Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **60 new tests** (21 for RAG, 20 for Multi-Agent, 15 for Fine-Tuning & product integration, 3 for the E-13 evaluation check, 1 for the PBI-22 prompt rule) and updated **3 Sprint 2 tests** (see "Changed Sprint 2 tests").
 
 ## What replaces the real services
 
@@ -42,13 +42,13 @@ Sprint 1 ended with 154 tests. Sprint 2 ended with 239 tests. Sprint 3 added **5
 | `tests/test_orders.py` | 23 | — | Sessions, and the list, cancel, and confirm rules |
 | `tests/test_mcp_server.py` | 10 | — | Functions exposed by the MCP server |
 | `tests/test_mcp_client.py` | 17 | — | MCP result handling, server settings, and real stdio calls |
-| `tests/test_agent.py` | 41 | **+6** | Executor, agent loop, retry, XML parser, evaluation checks (incl. the E-13 wording fix), RAG toggle, and `rag_comparison` runner |
+| `tests/test_agent.py` | 42 | **+7** | Executor, agent loop, retry, XML parser, evaluation checks (incl. the E-13 wording fix), PBI-22 prompt rule, RAG toggle, and `rag_comparison` runner |
 | `tests/test_app_logic.py` | 21 | **+3** *(1 updated)* | Business logic behind the Streamlit page (RAG path, multi-agent model loading, coordination rows, local extractor dispatch) |
 | `tests/test_app.py` | 12 | **+3** | The Streamlit page itself (RAG trace/toggle, multi-agent toggle & coordination expander) |
 | `tests/test_rag.py` | 16 | **New (+16)** | RAG preprocessing, chunking, TF-IDF index, retrieval, policy tool, and grounding checks |
 | `tests/test_multi_agent.py` | 17 | **New (+17)** | Role tool scoping, coordinator routing, handoff formatting, safety verifier, multi-agent loop, and `multi_agent_comparison` runner |
 | `tests/test_finetuning.py` | 14 | **New (+14)** | Extraction schema/parser/scorer, zero-leakage dataset splits, `run_extracted_order` product workflow, and `compare.py` helpers |
-| **Total** | **298** | **+59** | |
+| **Total** | **299** | **+60** | |
 
 ## What the tests revealed: an evaluation-check false negative (E-13)
 

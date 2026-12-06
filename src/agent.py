@@ -35,6 +35,9 @@ Rules:
    then call draft_order. Give draft_order the customer's dietary labels, allergens, and budget.
 6. If a tool refuses or fails, tell the customer the reason in plain words. If stock cannot be
    checked, say so. Never invent a stock value. Offer alternatives only from tool results.
+   If no dish meets every condition, say so first. Then you may search again without the condition
+   that failed, name the closest dish from that tool result, and say which condition it does not
+   meet (for example, that its price is above the limit). Never call it a match.
 7. A draft is not an order. Tell the customer that they must confirm the draft.
    You cannot place orders or take payments.
 8. Pickup hours are {pickup_open}-{pickup_close}.

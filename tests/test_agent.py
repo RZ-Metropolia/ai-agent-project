@@ -252,6 +252,13 @@ class AgentLoopTests(AgentTestCase):
         second = run_agent(ScriptedModel(answer("Yes.")), self.ctx, self.tools, "And?", first.messages[1:])
         self.assertEqual([m.content for m in second.messages[1:]], ["Hi", "Hello.", "And?", "Yes."])
 
+    def test_system_prompt_offers_the_closest_dish_without_calling_it_a_match(self):
+        # PBI-22: when nothing matches, suggest the closest dish and name the unmet condition.
+        prompt = run_agent(ScriptedModel(answer("Hi.")), self.ctx, self.tools, "Hi").messages[0].content
+        self.assertIn("If no dish meets every condition", prompt)
+        self.assertIn("Never call it a match", prompt)
+        self.assertNotIn("Berry Sorbet", prompt)  # The rule must not name the answer of E-05.
+
     def test_system_prompt_says_only_the_customer_confirms(self):
         result = run_agent(ScriptedModel(answer("Hi.")), self.ctx, self.tools, "Hi")
         self.assertIn("You cannot confirm a draft", result.messages[0].content)
