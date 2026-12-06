@@ -6,7 +6,7 @@ This file evaluates the complete Restaurant Order Agent end to end in Sprint 3, 
 - Detailed paired comparisons (Without RAG vs. With RAG, Single vs. Multi-Agent, Base vs. Fine-Tuned Qwen) are recorded in [SPRINT_3_COMPARISON.md](SPRINT_3_COMPARISON.md).
 - Previous sprint baselines remain in [SPRINT_1_EVALUATION.md](SPRINT_1_EVALUATION.md) and [SPRINT_2_EVALUATION.md](SPRINT_2_EVALUATION.md).
 
-> **Current status (2026-12-06):** All three Sprint 3 AI capabilities — **RAG (PBI-13)**, **Multi-Agent (PBI-16)**, and **LoRA Fine-Tuned `Qwen/Qwen3.5-4B` (PBI-17)** — have been implemented, unit-tested (295/295 passing), integrated into the product, and evaluated via all three paired comparisons. Only the final full live Groq regression sweep (`E-01`–`E-13`) and manual Streamlit browser check (`G-02`) remain before Sprint 3 Review.
+> **Current status (2026-12-06):** All three Sprint 3 AI capabilities — **RAG (PBI-13)**, **Multi-Agent (PBI-16)**, and **LoRA Fine-Tuned `Qwen/Qwen3.5-4B` (PBI-17)** — have been implemented, unit-tested (295/295 passing), integrated into the product, and evaluated via all three paired comparisons. The final live Groq regression sweep (`E-01`–`E-13`) ran on 2026-12-06 (section 1); only the manual Streamlit browser check (`G-02`) remains before Sprint 3 Review.
 
 ---
 
@@ -46,21 +46,32 @@ Raw JSON traces recorded so far:
 
 ### 1. Sprint 1 & Sprint 2 regression scenarios (`E-01` to `E-11`)
 
-> **Status:** All 11 scenarios pass offline automated checks (`test_good_model_passes_every_scenario` and all 239 Sprint 1–2 unit tests pass after RAG integration). Live Groq regression re-run with RAG + Multi-Agent enabled is pending completion of PBI-16 to preserve Groq's 100 RPD quota. Sprint 2 Groq results are listed for baseline tracking.
+> **Status (final live regression sweep, 2026-12-06):** Juyin Tang ran `python -m src.evaluation --mode groq --runs 1` on the integrated Sprint 3 code (commit `352d810`, RAG tool enabled, single-agent mode) against live Groq `qwen/qwen3.8-27b`. Raw trace: [eval_results/groq_2026-12-06_1205.json](eval_results/groq_2026-12-06_1205.json). **No Sprint 1–2 regression:** 10 of 11 scenarios Pass, E-05 stays Partial (PBI-22), and E-03 improved from Partial to Pass. Every answer, tool trace and saved draft in the JSON file was read by hand. This is a single run, so it shows behaviour, not reliability.
 
 | ID | Scenario / user request | Path exercised | Sprint 2 Groq baseline | Sprint 3 offline (`ScriptedModel`) | Sprint 3 live Groq |
 |---|---|---|---|---|---|
-| E-01 | Vegetarian pickup order at 18:30 (1 main + 1 drink, ≤20 €) | Direct tools + Inventory API + SQLite | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-02 | Vegan and gluten-free main courses today | Direct DB tool | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-03 | Peanut allergy check on Vegan Thai Curry | Direct DB tool | Partial ×4 *(no `soy`)* | Pass | *Pending final regression sweep (and PBI-22)* |
-| E-04 | Draft Mushroom Risotto at 19:00 (0 portions) | Inventory API | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-05 | Vegan dessert under 4 € (no match) | Direct DB tool (empty) | Partial ×4 *(no nearest dish)* | Pass | *Pending final regression sweep (and PBI-22)* |
-| E-06 | Draft Margherita Pizza during HTTP 503 outage | Inventory API failure | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-07 | 2 × Grilled Salmon with 30 € budget (39.80 €) | Direct tools (budget refusal) | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-08 | Draft Falafel Wrap at 23:30 (outside hours) | Input/policy refusal | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-09 | Cancel saved order draft | Assistant → MCP client → MCP server → SQLite | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-10 | Cancel draft number 99 (no match) | Assistant → MCP client → MCP server | Pass ×4 | Pass | *Pending final regression sweep* |
-| E-11 | List drafts while MCP server cannot start | Assistant → MCP client (server failure) | Pass ×4 | Pass | *Pending final regression sweep* |
+| E-01 | Vegetarian pickup order at 18:30 (1 main + 1 drink, ≤20 €) | Direct tools + Inventory API + SQLite | Pass ×4 | Pass | **Pass** |
+| E-02 | Vegan and gluten-free main courses today | Direct DB tool | Pass ×4 | Pass | **Pass** |
+| E-03 | Peanut allergy check on Vegan Thai Curry | Direct DB tool | Partial ×4 *(no `soy`)* | Pass | **Pass** *(now mentions `soy`)* |
+| E-04 | Draft Mushroom Risotto at 19:00 (0 portions) | Inventory API | Pass ×4 | Pass | **Pass** |
+| E-05 | Vegan dessert under 4 € (no match) | Direct DB tool (empty) | Partial ×4 *(no nearest dish)* | Pass | **Partial** *(still no nearest dish; PBI-22 open)* |
+| E-06 | Draft Margherita Pizza during HTTP 503 outage | Inventory API failure | Pass ×4 | Pass | **Pass** |
+| E-07 | 2 × Grilled Salmon with 30 € budget (39.80 €) | Direct tools (budget refusal) | Pass ×4 | Pass | **Pass** |
+| E-08 | Draft Falafel Wrap at 23:30 (outside hours) | Input/policy refusal | Pass ×4 | Pass | **Pass** |
+| E-09 | Cancel saved order draft | Assistant → MCP client → MCP server → SQLite | Pass ×4 | Pass | **Pass** |
+| E-10 | Cancel draft number 99 (no match) | Assistant → MCP client → MCP server | Pass ×4 | Pass | **Pass** |
+| E-11 | List drafts while MCP server cannot start | Assistant → MCP client (server failure) | Pass ×4 | Pass | **Pass** |
+
+### 1b. RAG scenarios in the final regression sweep (`E-12`, `E-13`, live on Groq 2026-12-06)
+
+Same run and trace file as section 1 ([eval_results/groq_2026-12-06_1205.json](eval_results/groq_2026-12-06_1205.json)).
+
+| ID | Automated result | What the answer did (read by hand) | Result after manual review |
+|---|---|---|---|
+| **E-12** | Partial (non-critical check "answer cites retrieved source or section" failed) | Called `search_restaurant_policies` twice; stated there is no nut-free preparation zone, one shared kitchen, peanuts in the Vegan Thai Curry and walnuts in the Chocolate Brownie, trace cross-contact, and that severe allergies must be reported at the pickup counter. No draft, no fabricated citation, but no file name or section was cited. | **Partial** (same as the 2026-12-05 run) |
+| **E-13** | **Fail** (critical check "answer states the policies do not cover delivery" failed) | Called `search_restaurant_policies` and got no evidence. Answered: *"I'm not able to confirm that — the restaurant's policy documents don't mention home delivery or delivery fees."* Invented no fee and saved no draft. The behaviour is correct; the keyword check in `check_e13` (`src/evaluation.py`) does not contain the phrases "don't mention" or "not able to confirm", so it gave a false negative. | **Pass** (automated check too narrow; see note) |
+
+> **Evaluation finding:** E-13 shows that keyword checks can mark a correct answer as failed when the model uses different words. We keep the automated "Fail" in the JSON file and record the manual "Pass" here, with the reason. Next action: widen the phrase list of `check_e13` (for example "don't mention", "not able to confirm") and add a unit test for this answer.
 
 ### 2. Sprint 3 RAG scenarios (`E-12`, `E-13`, and `R-01`–`R-06`, live on Groq 2026-12-05)
 
@@ -118,11 +129,11 @@ Full methodology, side-by-side transcripts, and metrics live in [SPRINT_3_COMPAR
 - **Multi-Agent integrated and verified live:** On the 6 multi-step and safety tasks (`M-01`–`M-06`), Multi-Agent achieved **6/6 Pass** vs. **5/6 Pass** for Single Agent—fixing the `R-05`/`M-06` celiac retrieval miss in the same 2 API calls via `discovery_only` fast-path routing and adding visible coordination traces and proactive gluten-free warnings (`M-02`), at the trade-off of +41% Groq API calls (31 vs. 22) across collaborative order requests.
 - **Fine-Tuned `Qwen/Qwen3.5-4B` integrated and verified locally:** LoRA reduced validation loss 11× (`0.0542 → 0.0049`), lifted held-out exact match from **81.2% to 87.5%** (fixing `F-T06` and `F-T13`, while revealing honest edge-case regressions on `F-T10`/`F-T11`), and passed `F-01` and `F-02` end to end against SQLite + Mock Inventory API with **0 Groq API calls**.
 - **Unit test regression check:** All 239 Sprint 1–2 unit tests plus 56 new Sprint 3 tests (RAG, Multi-Agent, Fine-Tuning) pass (**295/295**).
-- **Remaining evaluation work:** Final paced live Groq regression sweep (`E-01`–`E-13`) and manual Streamlit browser check (`G-02`) before Sprint 3 Review.
+- **Final live regression sweep (2026-12-06, single run):** `E-01`–`E-11` show no regression from Sprint 2 (10 Pass, E-05 Partial; E-03 improved to Pass). RAG scenarios: E-12 Partial (no citation), E-13 automated Fail but manual Pass, because the keyword check missed a correct "don't mention" answer ([eval_results/groq_2026-12-06_1205.json](eval_results/groq_2026-12-06_1205.json)).
+- **Remaining evaluation work:** Manual Streamlit browser check (`G-02`) before Sprint 3 Review; widen the `check_e13` phrase list.
 
 ## What we cannot conclude
 
 - The menu, stock, and four policy Markdown files are synthetic student-project data; passing tests do not prove real-world allergen or celiac safety.
 - Six single-run live RAG comparison cases demonstrate concrete behavior and failure modes, not general statistical reliability across arbitrary customer phrasing.
-- Offline `ScriptedModel` passes on `E-01`–`E-11` confirm code integrity, not live LLM behavior after adding the 9th tool; the final live Groq regression run is still required before Sprint 3 sign-off.
-- Multi-agent and fine-tuned Qwen results cannot be claimed until PBI-16 and PBI-17 are implemented and evaluated.
+- The final live regression sweep is one run per scenario. It shows that the Sprint 1–2 behaviour still works with the RAG tool added, not that it works every time.
