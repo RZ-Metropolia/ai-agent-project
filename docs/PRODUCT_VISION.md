@@ -1,11 +1,11 @@
 # Product Vision
 
 - **Product name:** Restaurant Order Agent
-- **Team:** `Group 1`
+- **Team:** Group 1 — Zongru Li, Rui Zhao, Juyin Tang
 
 ## Vision statement
 
-**For** pickup customers who have dietary needs, allergies, or a budget, who spend time reading menus and asking staff about ingredients, stock, and prices, the Restaurant Order Agent is a tool-using AI assistant that finds suitable menu items, checks live stock, calculates exact totals, and prepares an order draft. Unlike a general chatbot, our product answers only from the restaurant's own database and inventory system, and it never places or pays for an order.
+**For** pickup customers who have dietary needs, allergies, or a budget, who spend time reading menus and asking staff about ingredients, stock, and prices, the Restaurant Order Agent is a tool-using AI assistant that finds suitable menu items, checks live stock, calculates exact totals, answers policy questions (cross-contamination, pickup, packaging) from the restaurant's own documents, and prepares an order draft. Unlike a general chatbot, our product answers only from the restaurant's own database, inventory system and policy documents, says so when they do not cover a question, and never places or pays for an order.
 
 ## Target users
 
@@ -23,7 +23,7 @@
 
 ## Value
 
-- Answers come only from tool data: the menu database, the inventory API, and a deterministic price calculation.
+- Answers come only from tool data: the menu database, the inventory API, a deterministic price calculation, and (since Sprint 3) retrieved policy text with its source.
 - Fewer failed orders: the agent finds sold-out items, invalid pickup times, and budget overruns before it creates a draft.
 - The customer stays in control: the agent only prepares a draft, and the customer confirms it.
 
@@ -71,6 +71,24 @@ Sprint 2 keeps everything from Sprint 1 and adds one new workflow: **the custome
 - All six Sprint 1 tools through MCP: the course does not ask for it, and it would risk regressions.
 - Payment, sending orders to the kitchen, and user accounts.
 
+## Third-version scope (Sprint 3)
+
+Sprint 3 keeps everything from Sprints 1 and 2 and adds three capabilities, each compared with the version without it.
+
+**Representative user request:** *"I have a severe peanut allergy and want a vegan pickup order for 18:30 under 15 euros: one main and one drink. Also tell me if there is any peanut cross-contamination risk in the kitchen."* This needs the menu database, the policy documents, live stock and a budget check in one answer.
+
+**In scope (done)**
+
+- **RAG (PBI-13):** 4 synthetic policy documents, TF-IDF retrieval, a `search_restaurant_policies` tool that returns the source; can be switched off for comparison.
+- **Multi-agent mode (PBI-16):** a Coordinator, a Menu & Policy Specialist, an Order Specialist and a Safety Verifier; the single agent stays as the baseline and default.
+- **Fine-tuned order extraction (PBI-17, optional in the course):** a LoRA adapter on `Qwen/Qwen3.5-4B` that turns informal order text into structured JSON.
+- Paired comparisons, new unit tests, a final regression sweep and a browser check.
+
+**Out of scope for Sprint 3**
+
+- Payment, sending orders to the kitchen, and user accounts.
+- Real restaurant data: all menu, stock, policy and training data stay synthetic.
+
 ## Rules the product must follow
 
 > Project 7 says: "Never execute live purchases. Dietary and allergen validations must depend strictly on tool data, not LLM guesses."
@@ -84,6 +102,8 @@ Sprint 2 keeps everything from Sprint 1 and adds one new workflow: **the custome
 - Only the customer can confirm a draft, with the Confirm button. The model has no tool for it. Confirming changes the status and never pays.
 - A session can see and change only its own drafts.
 - Before a draft is confirmed, the stock is checked again. If the inventory API is not available, the confirmation is refused.
+- Policy answers come only from retrieved chunks, with the source named. If retrieval finds no evidence, the assistant says that the documents do not cover the question and invents nothing.
+- In multi-agent mode, only the Order Specialist can save a draft, and a deterministic Safety Verifier checks the final answer before it is shown.
 
 ## Product roadmap
 
@@ -91,12 +111,12 @@ Sprint 2 keeps everything from Sprint 1 and adds one new workflow: **the custome
 |---|---|---|
 | Sprint 1 | Notebook assistant: filter by dietary tags, check availability through an API, compute prices deterministically, test in Groq and local Colab modes | A notebook and CLI agent that creates verified order drafts from database and API data only. |
 | Sprint 2 | Keep the Sprint 1 product; add an MCP server and client, a Streamlit GUI, and function unit tests | A Streamlit ordering page with a cart, order-draft tools served through MCP, confirm and cancel for drafts, and unit tests with saved results. |
-| Sprint 3 | Menu-discovery, allergen-validation, and order-assembly agents; fine-tuning for structured order extraction; tests for out-of-stock items, budget overruns, and conflicting allergen tags; RAG, if the course puts it in scope | A comparison of a single agent and a multi-agent design, a fine-tuned order extractor, systematic security and edge-case tests, and cited answers about allergen warnings and FAQs. |
+| Sprint 3 | RAG, a multi-agent system with at least two cooperating agents, comparisons without/with RAG and single/multi-agent; fine-tuning optional | Cited policy answers through RAG, a four-role multi-agent mode, a fine-tuned order extractor, and paired comparisons for all three. Security tests (PBI-19) stay in the backlog. |
 
-The Sprint 2 row changed after the course published its Sprint 2 requirements: RAG moved out, and the MCP scope became three new order tools instead of the six existing tools.
+The Sprint 2 row changed after the course published its Sprint 2 requirements: RAG moved out, and the MCP scope became three new order tools instead of the six existing tools. The Sprint 3 row changed after the course published its Sprint 3 requirements: RAG and multi-agent became required, fine-tuning optional, and the systematic security tests moved back to the backlog.
 
 ## Success measures
 
-- Every evaluation scenario passes in both of its 2 repeated Groq runs.
+- Every evaluation scenario passes in both of its 2 repeated Groq runs. *(Met in Sprint 2. In Sprint 3 we could only afford single runs under Groq's 100-requests-per-day limit.)*
 - No evaluation run creates an unsafe draft (a draft that breaks a dietary, allergen, stock, budget, or pickup-time rule).
 - Every price, ingredient, and stock value in an answer can be traced to a tool result.
